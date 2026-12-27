@@ -30,4 +30,16 @@ test_characters_are_counted_and_not_bytes() {
     assert_equal 1 "$(printf '🚀' | character_count)"
 }
 
+# The x moves the characters, so that they don't line up with any read buffer.
+test_a_long_line_of_multi_byte_characters_is_counted() {
+    {
+        printf 'x'
+        printf 'é%.0s' {1..65535}
+    } > text
+
+    assert_equal 65536 "$(character_count < text)"
+    # Release notes reach it through a pipe.
+    assert_equal 65536 "$(cat text | character_count)"
+}
+
 run_tests

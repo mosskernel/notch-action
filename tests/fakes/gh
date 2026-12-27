@@ -51,7 +51,11 @@ has_ref() {
 
 # check_length <file> <limit>: GitHub refuses longer texts.
 check_length() {
-    [[ $(jq -Rs length "$1") -le $2 ]] || fail "HTTP 422: body is too long (maximum is $2 characters)"
+    local length
+    # `jq -Rs length` miscounts long lines, as character_count in scripts/changelog.sh explains.
+    # shellcheck disable=SC2016 # This is a variable of jq.
+    length=$(jq -n --rawfile text "$1" '$text | length')
+    [[ $length -le $2 ]] || fail "HTTP 422: body is too long (maximum is $2 characters)"
 }
 
 has_pull_request() {

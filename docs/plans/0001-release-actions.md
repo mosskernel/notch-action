@@ -2,30 +2,22 @@
 
 - **Spec:** [0001](../specs/0001-release-actions.md), revision 2
 - **Branch:** `feat/release-actions`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 
 ```
 core ─┬─► A. pull request body ──┐
-      ├─► B. release-pr (*) ─────┤
+      ├─► B. release-pr ─────────┤
       ├─► C. publish ────────────┼─► integration
       ├─► D. release ────────────┤
       └─► E. workflows and docs ─┘
-
-(*) also waits for a notch that knows `notch version --json`
 ```
 
 ## Before starting
 
-Only B and integration run notch, and they need one with `notch version --json`, from
-notch-cli's spec 0010. That is being built on notch-cli's `feat/version-json`. The core, A, C, D
-and E don't wait for it. Once it is built, make a build outside this repository and put it
-first on the `PATH`:
-`cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target notch`.
-
-CI installs the latest release, so it goes red when B's tests land on this branch, and stays
-so until a released notch has `--json`.
+Only B and integration run notch, and they need 0.2.0 or later, the first release with
+`notch version --json`. `make dev-setup` installs it, and CI installs the latest release.
 
 ## Core contract
 
@@ -162,7 +154,7 @@ or prerelease as the latest, and refuses `--verify-tag` when the remote lacks th
 
 ### B. A push to develop keeps the release pull request current
 
-- **Needs:** core, and a notch with `--json` for its tests
+- **Needs:** core
 - **Owns:** `scripts/release-pr.sh`, `tests/release_pr_test.sh`
 - **Brief:** Follow the spec's `release-pr`: `open_repository origin/$DEVELOPMENT_BRANCH`, check that
   the root has one of the two files, then run notch once in the root: `notch version --json`,
@@ -253,7 +245,7 @@ or prerelease as the latest, and refuses `--verify-tag` when the remote lacks th
 | rerun after a failure at each step | `tests/release_flow_test.sh`, failing each `gh` command and push in turn |
 | exit 4 after the back-merge; other branch names | `tests/release_flow_test.sh` |
 | `release` gives the `projects` that `release-pr` gave | `tests/release_flow_test.sh` |
-| tests on Linux and macOS | CI, once a released notch has `--json` |
+| tests on Linux and macOS | CI |
 | this repository releases 1.0.0, `v1` points at it | only after merging: `gh release view v1.0.0`, and `git ls-remote origin 'v1^{}' 'v1.0.0^{}'` gives one commit twice |
 
 The last criterion also is the first run against the real GitHub, so it stays open until

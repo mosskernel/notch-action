@@ -337,6 +337,10 @@ Each is a GitHub error annotation, and the action exits 1.
   action fails: `cannot push the merge of <production-branch> into <development-branch>`.
 - **Reading, a rollback that fails** gives `cannot make <tag> a draft again` for each
   GitHub release that stays published, besides the first error.
+- **Known limitation: immutable releases.** When a repository turns on this GitHub setting, a
+  published release probably can't become a draft again (not tried). If publishing one of
+  several Projects then fails, those already published stay so, with the error above.
+  A rerun publishes the rest.
 - **Reading, `publish` with `[]`** does nothing and succeeds.
 - **Commits and tags are made by `github-actions[bot]`.**
 

@@ -2,7 +2,7 @@
 
 - **Spec:** [0001](../specs/0001-release-actions.md), revision 2
 - **Branch:** `feat/release-actions`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 

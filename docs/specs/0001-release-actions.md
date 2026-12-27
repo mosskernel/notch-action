@@ -265,6 +265,27 @@ Each is a GitHub error annotation, and the action exits 1.
   takes 0.0.0 to 1.0.0.
 - **Depends on notch 0.2.0 being released.** Until then tests run against a build of
   notch-cli's `develop`.
+- **Reading, the release commit** is the newest commit of the pull request, following first
+  parents, whose subject starts with `chore(release): `. Commits added on top of it are
+  released with it. Without such a commit, or when it changes no Version, `release` fails:
+  `the release pull request has no new Version`. A Project it adds is not released.
+- **Reading, checkouts.** The actions work in a clone of their own under `RUNNER_TEMP`, and
+  leave the job's checkout and `PATH` alone.
+- **Reading, a fork's `release/next`.** `release-pr` never edits or closes a pull request
+  that comes from another repository.
+- **Reading, warnings.** Both lines of notch's missing tag warning count. In the body, the
+  prefixes `notch: ` and `warning: ` are left out, and a Project's name stays.
+- **Reading, a body that is too long.** A replaced section keeps its heading. Release notes
+  have a limit too, 125,000 characters. Longer ones become a link to the `CHANGELOG.md` at
+  the Version tag.
+- **Reading, `pull-request`** is empty after an out-of-date pull request is closed.
+- **Reading, the back-merge** is tried once and then up to three times more. After that the
+  action fails: `cannot push the merge of <production-branch> into <development-branch>`.
+- **Reading, a rollback that fails** gives `cannot make <tag> a draft again` for each
+  GitHub release that stays published, besides the first error.
+- **Reading, `publish` with `[]`** does nothing and succeeds.
+- **Reading, a prerelease of notch 0.2.0** is older than 0.2.0, and is refused.
+- **Commits and tags are made by `github-actions[bot]`.**
 
 ## Acceptance criteria
 

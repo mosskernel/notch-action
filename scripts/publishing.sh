@@ -46,8 +46,27 @@ make_drafts_again() {
     done
 }
 
-# merge_back <released projects>: merges the production branch into the development branch.
-# Stub.
+# merge_back <released projects>: merges the production branch into the development branch,
+# unless that has been done. It checks out other files in the current folder.
 merge_back() {
-    :
+    local message files
+    message=$(jq -r --arg branch "$DEVELOPMENT_BRANCH" '
+        "Merge \(if length == 1 then .[0].tag else "\(length) releases" end) back into \($branch)"' <<< "$1")
+
+    # When someone else pushes first, the push fails. Three more tries follow the first.
+    for _ in 1 2 3 4; do
+        git fetch --quiet origin || fail "cannot fetch the branches"
+        ! git merge-base --is-ancestor "origin/$PRODUCTION_BRANCH" "origin/$DEVELOPMENT_BRANCH" || return 0
+
+        git checkout --quiet --force --detach "origin/$DEVELOPMENT_BRANCH" -- ||
+            fail "cannot check out $DEVELOPMENT_BRANCH"
+        if ! git merge --quiet --no-ff -m "$message" "origin/$PRODUCTION_BRANCH"; then
+            files=$(git -c core.quotePath=false diff --name-only --diff-filter=U | jq -Rrn '[inputs] | join(", ")')
+            fail "cannot merge $PRODUCTION_BRANCH into $DEVELOPMENT_BRANCH${files:+: conflicts in $files}"
+        fi
+
+        ! git push --quiet origin "HEAD:refs/heads/$DEVELOPMENT_BRANCH" || return 0
+    done
+
+    fail "cannot push the merge of $PRODUCTION_BRANCH into $DEVELOPMENT_BRANCH"
 }

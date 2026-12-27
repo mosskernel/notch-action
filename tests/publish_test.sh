@@ -174,6 +174,7 @@ test_when_one_fails_all_are_drafts_again_and_a_rerun_publishes_them() {
 
     assert_succeeded
     assert_equal $'api@1.5.0 published\ncore@1.3.0 published' "$(releases)"
+    assert_merged_back
 }
 
 test_when_the_first_fails_there_is_nothing_to_undo() {
@@ -224,6 +225,127 @@ test_a_published_release_is_left_alone() {
 
     assert_succeeded
     assert_equal $'v0.2.0 published\nv0.3.0 published latest' "$(releases)"
+}
+
+# --- The back-merge ----------------------------------------------------------
+
+test_one_release_is_merged_back_with_a_merge_commit() {
+    local before
+    create_repository
+    release_as_drafts "[$root]"
+    before=$(remote_commit develop)
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal 'Merge v0.2.0 back into develop' "$(git -C "$remote" log -1 --format=%B develop)"
+    assert_equal "$before $(remote_commit master)" "$(git -C "$remote" log -1 --format=%P develop)"
+    assert_equal 'github-actions[bot]' "$(git -C "$remote" log -1 --format=%an develop)"
+}
+
+test_several_releases_are_counted_in_the_merge_message() {
+    create_workspace
+    release_as_drafts "[$core,$api]"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal 'Merge 2 releases back into develop' "$(git -C "$remote" log -1 --format=%B develop)"
+    assert_merged_back
+}
+
+test_a_commit_pushed_during_the_release_is_kept() {
+    create_repository
+    release_as_drafts "[$root]"
+    commit_file later.txt 'feat: come later'
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_merged_back
+    assert_on_development later.txt
+}
+
+test_a_finished_back_merge_is_not_repeated() {
+    local before
+    create_repository
+    release_as_drafts "[$root]"
+    run_action publish.sh
+    before=$(remote_commit develop)
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal "$before" "$(remote_commit develop)"
+}
+
+test_a_conflict_names_the_files_and_leaves_develop_alone() {
+    local before
+    create_workspace
+    release_as_drafts "[$core,$api]"
+    commit_to_production 'é.md' 'docs: one text'
+    commit_file 'é.md' 'docs: another text'
+    commit_file 'services/my api/CHANGELOG.md' 'docs: write a changelog by hand'
+    before=$(remote_commit develop)
+
+    run_action publish.sh
+
+    assert_failed 'cannot merge master into develop: conflicts in services/my api/CHANGELOG.md, é.md'
+    assert_equal "$before" "$(remote_commit develop)"
+}
+
+test_a_lost_race_is_tried_again() {
+    create_repository
+    release_as_drafts "[$root]"
+    race_pushes 1
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_merged_back
+    assert_on_development raced-1
+}
+
+test_three_lost_races_are_survived() {
+    create_repository
+    release_as_drafts "[$root]"
+    race_pushes 3
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_merged_back
+    assert_on_development raced-3
+    assert_on_development raced-1
+}
+
+test_after_four_lost_races_it_fails_and_a_rerun_finishes() {
+    create_repository
+    release_as_drafts "[$root]"
+    race_pushes 4
+
+    run_action publish.sh
+
+    assert_failed 'cannot push the merge of master into develop'
+    assert_equal 'docs: win the race' "$(git -C "$remote" log -1 --format=%s develop)"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_merged_back
+    assert_equal 'v0.2.0 published latest' "$(releases)"
+}
+
+test_other_branch_names_work() {
+    export PRODUCTION_BRANCH=main DEVELOPMENT_BRANCH=work/next RELEASE_BRANCH=releases
+    create_repository
+    release_as_drafts "[$root]"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_merged_back
+    assert_equal 'Merge v0.2.0 back into work/next' "$(git -C "$remote" log -1 --format=%B work/next)"
 }
 
 run_tests

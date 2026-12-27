@@ -121,7 +121,7 @@ the blank line after guard clauses, so add that by hand.
 indent_style = space
 indent_size = 4
 
-[{**.sh,.githooks/*}]
+[{**.sh,.githooks/*,tests/fakes/*}]
 switch_case_indent = true
 space_redirects = true
 ```

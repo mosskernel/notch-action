@@ -21,7 +21,7 @@ fail() {
 
 # save <file>: replaces a file by stdin, which may be made from that file.
 save() {
-    cat >"$1.new"
+    cat > "$1.new"
     mv "$1.new" "$1"
 }
 
@@ -30,15 +30,15 @@ fail_on_request() {
     [[ -f $FAKE_GITHUB/failures ]] || return 0
 
     local pattern failed=''
-    : >"$FAKE_GITHUB/failures.new"
+    : > "$FAKE_GITHUB/failures.new"
     while IFS= read -r pattern; do
         # shellcheck disable=SC2053  # it is a pattern
         if [[ -z $failed && $* == *$pattern* ]]; then
             failed=1
         else
-            printf '%s\n' "$pattern" >>"$FAKE_GITHUB/failures.new"
+            printf '%s\n' "$pattern" >> "$FAKE_GITHUB/failures.new"
         fi
-    done <"$FAKE_GITHUB/failures"
+    done < "$FAKE_GITHUB/failures"
     mv "$FAKE_GITHUB/failures.new" "$FAKE_GITHUB/failures"
 
     [[ -z $failed ]] || fail "HTTP 502, as the test asked: gh $*"
@@ -46,7 +46,7 @@ fail_on_request() {
 
 # has_ref <ref>: whether the remote has it.
 has_ref() {
-    git ls-remote --exit-code "$GITHUB_SERVER_URL/$GH_REPO" "$1" >/dev/null
+    git ls-remote --exit-code "$GITHUB_SERVER_URL/$GH_REPO" "$1" > /dev/null
 }
 
 # check_length <file> <limit>: GitHub refuses longer texts.
@@ -55,7 +55,7 @@ check_length() {
 }
 
 has_pull_request() {
-    jq -e --argjson number "$1" 'any(.[]; .number == $number)' "$pull_requests" >/dev/null ||
+    jq -e --argjson number "$1" 'any(.[]; .number == $number)' "$pull_requests" > /dev/null ||
         fail "no pull request $1"
 }
 
@@ -71,7 +71,7 @@ create_pull_request() {
     has_ref "refs/heads/$base" || fail "HTTP 422: no branch $base"
     check_length "$body_file" 65536
     jq -e --arg head "$head" --arg base "$base" 'all(.[];
-        .head != $head or .base != $base or .state != "open" or .isCrossRepository)' "$pull_requests" >/dev/null ||
+        .head != $head or .base != $base or .state != "open" or .isCrossRepository)' "$pull_requests" > /dev/null ||
         fail "a pull request for branch $head into branch $base already exists"
 
     number=$(jq 'map(.number) | (max // 0) + 1' "$pull_requests")
@@ -119,12 +119,12 @@ edit_release() {
     [[ -n $release ]] || fail "release not found"
 
     if [[ $latest == true ]]; then
-        [[ $draft == false && $(jq .isPrerelease <<<"$release") == false ]] ||
+        [[ $draft == false && $(jq .isPrerelease <<< "$release") == false ]] ||
             fail "HTTP 422: latest release cannot be draft or prerelease"
     elif [[ -z $latest ]]; then
         # Only a newly published release becomes the latest by itself.
         latest=$(jq --argjson draft "$draft" \
-            '($draft | not) and (.isLatest or (.isDraft and (.isPrerelease | not)))' <<<"$release")
+            '($draft | not) and (.isLatest or (.isDraft and (.isPrerelease | not)))' <<< "$release")
     fi
 
     jq --arg tag "$tag" --argjson draft "$draft" --argjson latest "$latest" '
@@ -140,46 +140,46 @@ fail_on_request "$@"
 
 unknown="unknown command: gh $*"
 case "${1:-} ${2:-}" in
-'pr list')
-    [[ $# == 10 && $3 == --head && $5 == --base && "$7 $8 $9 ${10}" == '--state open --json number,isCrossRepository' ]] ||
-        fail "$unknown"
-    list_pull_requests "$4" "$6"
-    ;;
-'pr create')
-    [[ $# == 10 && $3 == --head && $5 == --base && $7 == --title && $9 == --body-file ]] || fail "$unknown"
-    create_pull_request "$4" "$6" "$8" "${10}"
-    ;;
-'pr edit')
-    [[ $# == 7 && $4 == --title && $6 == --body-file ]] || fail "$unknown"
-    edit_pull_request "$3" "$5" "$7"
-    ;;
-'pr close')
-    [[ $# == 5 && $4 == --comment ]] || fail "$unknown"
-    close_pull_request "$3" "$5"
-    ;;
-'release list')
-    [[ $* == 'release list --limit 1000 --json tagName,isDraft,isPrerelease,isLatest' ]] || fail "$unknown"
-    jq -c 'map({tagName, isDraft, isPrerelease, isLatest})' "$releases"
-    ;;
-'release create')
-    [[ $# -ge 9 && "$4 $5 $6" == '--draft --verify-tag --title' && $8 == --notes-file ]] || fail "$unknown"
-    [[ $# == 9 || ($# == 10 && ${10} == --prerelease) ]] || fail "$unknown"
-    if [[ $# == 10 ]]; then prerelease=true; else prerelease=false; fi
-    create_draft "$3" "$7" "$9" "$prerelease"
-    ;;
-'release edit')
-    [[ $# == 4 || $# == 5 ]] || fail "$unknown"
-    case ${5:-} in
-    '') latest='' ;;
-    --latest) latest=true ;;
-    --latest=false) latest=false ;;
+    'pr list')
+        [[ $# == 10 && $3 == --head && $5 == --base && "$7 $8 $9 ${10}" == '--state open --json number,isCrossRepository' ]] ||
+            fail "$unknown"
+        list_pull_requests "$4" "$6"
+        ;;
+    'pr create')
+        [[ $# == 10 && $3 == --head && $5 == --base && $7 == --title && $9 == --body-file ]] || fail "$unknown"
+        create_pull_request "$4" "$6" "$8" "${10}"
+        ;;
+    'pr edit')
+        [[ $# == 7 && $4 == --title && $6 == --body-file ]] || fail "$unknown"
+        edit_pull_request "$3" "$5" "$7"
+        ;;
+    'pr close')
+        [[ $# == 5 && $4 == --comment ]] || fail "$unknown"
+        close_pull_request "$3" "$5"
+        ;;
+    'release list')
+        [[ $* == 'release list --limit 1000 --json tagName,isDraft,isPrerelease,isLatest' ]] || fail "$unknown"
+        jq -c 'map({tagName, isDraft, isPrerelease, isLatest})' "$releases"
+        ;;
+    'release create')
+        [[ $# -ge 9 && "$4 $5 $6" == '--draft --verify-tag --title' && $8 == --notes-file ]] || fail "$unknown"
+        [[ $# == 9 || ($# == 10 && ${10} == --prerelease) ]] || fail "$unknown"
+        if [[ $# == 10 ]]; then prerelease=true; else prerelease=false; fi
+        create_draft "$3" "$7" "$9" "$prerelease"
+        ;;
+    'release edit')
+        [[ $# == 4 || $# == 5 ]] || fail "$unknown"
+        case ${5:-} in
+            '') latest='' ;;
+            --latest) latest=true ;;
+            --latest=false) latest=false ;;
+            *) fail "$unknown" ;;
+        esac
+        case $4 in
+            --draft=true) edit_release "$3" true "$latest" ;;
+            --draft=false) edit_release "$3" false "$latest" ;;
+            *) fail "$unknown" ;;
+        esac
+        ;;
     *) fail "$unknown" ;;
-    esac
-    case $4 in
-    --draft=true) edit_release "$3" true "$latest" ;;
-    --draft=false) edit_release "$3" false "$latest" ;;
-    *) fail "$unknown" ;;
-    esac
-    ;;
-*) fail "$unknown" ;;
 esac

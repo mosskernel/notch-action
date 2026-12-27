@@ -1,0 +1,71 @@
+name: Release
+
+# Runs when the release pull request merges into master: tags the Version, moves the
+# major tag that other repositories use, such as v1, then publishes the GitHub release
+# and merges master back into develop. It uses this repository's own actions, as they
+# are in the merge commit. When a job fails, rerun the failed jobs to finish the release.
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [master]
+
+# Everything that writes uses RELEASE_TOKEN.
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.pull_request.merged && github.event.pull_request.head.ref == 'release/next'
+    runs-on: ubuntu-latest
+    outputs:
+      projects: ${{ steps.release.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - id: release
+        uses: ./release
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+          draft: true
+
+  major-tag:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          token: ${{ secrets.RELEASE_TOKEN }}
+      - name: Move the major tag
+        env:
+          TAG: ${{ fromJSON(needs.release.outputs.projects)[0].tag }}
+        run: |
+          # Users of the major tag don't get prereleases. Build metadata may hold a hyphen too.
+          [[ ${TAG%%+*} != *-* ]] || exit 0
+
+          major=${TAG%%.*}
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          git tag --force --annotate "$major" --message "$TAG"
+          git push --force origin "refs/tags/$major"
+
+  publish:
+    needs: [release, major-tag]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - uses: ./publish
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+          projects: ${{ needs.release.outputs.projects }}

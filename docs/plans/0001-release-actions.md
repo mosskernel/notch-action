@@ -150,7 +150,7 @@ or prerelease as the latest, and refuses `--verify-tag` when the remote lacks th
   until it fits. Test exactly 65,536 and one more, with multi-byte characters in it. The
   tests write their own documents and need no notch.
 - **Verify:** `bash tests/pull_request_body_test.sh && notch run lint`
-- [ ] Done
+- [x] Done
 
 ### B. A push to develop keeps the release pull request current
 
@@ -170,7 +170,7 @@ or prerelease as the latest, and refuses `--verify-tag` when the remote lacks th
 - **Verify:** `bash tests/release_pr_test.sh && notch run lint`, covering every
   `release-pr` criterion except the content of the body, plus other branch names, a missing
   `notch.toml`, and a rerun after each `gh` failure
-- [ ] Done
+- [x] Done
 
 ### C. Publishing is all or nothing, and develop gets the release back
 
@@ -188,7 +188,7 @@ or prerelease as the latest, and refuses `--verify-tag` when the remote lacks th
 - **Verify:** `bash tests/publish_test.sh && notch run lint`, covering every `publish`
   criterion, "marked as the latest" for one Project, a Workspace and a prerelease, a
   failing rollback, and one and four lost races
-- [ ] Done
+- [x] Done
 
 ### D. A merged release pull request becomes tags and GitHub releases
 
@@ -211,7 +211,7 @@ or prerelease as the latest, and refuses `--verify-tag` when the remote lacks th
 - **Verify:** `bash tests/release_test.sh && notch run lint`, covering every `release`
   criterion up to the drafts, a corrected and a missing Changelog section, an earlier release in
   the history, and a rerun after a failed push and a failed second draft
-- [ ] Done
+- [x] Done
 
 ### E. This repository uses the actions, and others can read how
 
@@ -227,7 +227,7 @@ or prerelease as the latest, and refuses `--verify-tag` when the remote lacks th
   the merge commit rule, a Workspace without a latest release, and needing `jq` and `gh`, which GitHub's runners have. In `AGENTS.md`, update
   the branch flow, now that releases are made by the actions.
 - **Verify:** `notch run lint`; the README's examples pass actionlint
-- [ ] Done
+- [x] Done
 
 ## Integration
 
@@ -260,3 +260,16 @@ then. The feature must land on `develop` as `feat!:`.
 - **Core, the fake `gh`** also accepts `gh release edit <tag> --draft=true|false` without
   `--latest`, and then marks a published release as the latest, as GitHub does. C's tests check
   the latest mark, because the fake doesn't refuse a forgotten `--latest=false`.
+- **A.** A body that is still too long with every section replaced is printed as it is. The spec
+  doesn't cover this, and GitHub would refuse it.
+- **B, C, D.** Messages the spec doesn't list, for failing git, `gh` and notch commands:
+  - B: `notch version failed with exit code <n>: <stderr>`, `cannot push <release-branch>` and
+    one for each `gh pr` command.
+  - C: `projects is not the output of the release action`, `cannot publish the GitHub release
+    <tag>`, `cannot fetch the branches`, and the back-merge error without files when it is no
+    conflict.
+  - D: `cannot create the tag <tag>`, `cannot push the tags <a>, <b>`, `cannot create a GitHub
+    release for <tag>`.
+  - C and D: `cannot list the GitHub releases`.
+- **C.** Every failed push counts as a lost race, also one refused for lack of permission.
+- **E.** `v1` is an annotated tag, and a prerelease doesn't move it.

@@ -35,7 +35,7 @@ Everything here is finished and tested in this step, except the files marked **s
   - `tests/common_test.sh`, `tests/release_commit_test.sh`, `tests/changelog_test.sh`,
     `tests/fake_gh_test.sh`
 - **Verify:** `notch run lint && notch run test`; `notch run format` changes nothing
-- [ ] Done
+- [x] Done
 
 ### Actions
 
@@ -254,3 +254,9 @@ then. The feature must land on `develop` as `feat!:`.
 - [ ] Done
 
 ## Deviations
+
+- **Core, formatting.** The `.editorconfig` section is `[{**.sh,.githooks/*,tests/fakes/*}]`. The
+  planned pattern missed `tests/fakes/gh`, which has no suffix.
+- **Core, the fake `gh`** also accepts `gh release edit <tag> --draft=true|false` without
+  `--latest`, and then marks a published release as the latest, as GitHub does. C's tests check
+  the latest mark, because the fake doesn't refuse a forgotten `--latest=false`.

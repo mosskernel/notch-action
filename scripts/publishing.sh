@@ -6,7 +6,7 @@
 # Those that are published already stay as they are. The current folder must hold the
 # released files.
 publish_releases() {
-    local released=$1 releases tag version is_draft latest draft
+    local released=$1 releases tag version is_draft latest tag_and_mark
     local drafts=() published=()
     releases=$(list_releases) || fail "cannot list the GitHub releases"
 
@@ -24,10 +24,10 @@ publish_releases() {
 
     [[ ${#drafts[@]} -gt 0 ]] || return 0
 
-    for draft in "${drafts[@]}"; do
+    for tag_and_mark in "${drafts[@]}"; do
         # A tag holds no spaces.
-        tag=${draft% *}
-        if ! gh release edit "$tag" --draft=false "${draft##* }"; then
+        tag=${tag_and_mark% *}
+        if ! gh release edit "$tag" --draft=false "${tag_and_mark##* }"; then
             report_error "cannot publish the GitHub release $tag"
             # Bash 3.2 refuses to expand an empty array.
             [[ ${#published[@]} == 0 ]] || make_drafts_again "${published[@]}"

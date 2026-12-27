@@ -1,16 +1,39 @@
 # 0001. Release actions
 
-- **Status:** Accepted
+- **Status:** Accepted (revision 2)
 - **Date:** 2026-12-27
 
 Terms such as Project, Workspace, Bump and Version tag are those of
 [notch-cli's glossary](https://github.com/twanman1412/notch-cli/blob/develop/GLOSSARY.md).
 
+## Revision 2: what changed
+
+> For replanning. The plan in `docs/plans/0001-release-actions.md` was written for revision 1.
+> Every changed statement below carries its number, such as **[R1]**. Anything without a
+> number is as it was. Remove this section and the numbers once the feature is built.
+
+[notch-cli's spec 0010](https://github.com/twanman1412/notch-cli/blob/develop/docs/specs/0010-version-output-as-json.md)
+adds `notch version --json`: one document with each new Version, its tag and its Changelog
+section.
+
+| No. | Revision 1 | Revision 2 | Effect on the plan |
+|-----|------------|------------|--------------------|
+| R1 | `release-pr` lists the Projects before and after `notch version`, from the text of `notch workspace` and `notch project` | It runs notch once, with `--json`, and takes everything from that document | Core: `list_projects` and `changed_projects` go, and with them the parsing of notch's text. A and B get the document |
+| R2 | `projects` has `name`, `path`, `version`, `previous`, `tag` | It has notch's own keys: `name`, `folder`, `previous_version`, `version`, `bump`, `tag` | Core data shape, action outputs, C, E's README |
+| R3 | The release commit has only a subject and a list of tags | It also has a `Notch-Release` trailer that holds `projects` | Core: a function that writes the message and one that reads it, shared by B and D. New in the test support |
+| R4 | `release` installs notch and compares the Projects of three commits | It reads the trailer, and needs no notch. Its `notch-version` input is gone | D: no worktrees and no comparing. `release/action.yml`: no install step |
+| R5 | notch must be 0.2.0 or later, checked by number | notch must know `--json`, checked by its exit code 2 | Core: `require_notch` and its number comparison go |
+| R6 | Tests need notch 0.2.0 | Only tests that run `release-pr` need notch, one with `--json`. It isn't built yet | "Before starting". A, C, D and E can be built and tested without it; B's tests and the full flow can't |
+
+Not affected: what `publish` does (only its input's keys change), the pull request's layout and length limit, warnings (still text on
+stderr), the event checks, tagging, atomic publishing, the back-merge, reruns, and reading
+the release notes from `CHANGELOG.md`.
+
 ## Problem
 
 A repository that uses notch has to write its own release workflows. notch-cli has
 about 250 lines of them, and a second repository would copy those and then drift.
-They also handle one Project only, while notch 0.2.0 can version every Project of a
+They also handle one Project only, while notch can version every Project of a
 Workspace, each with its own Changelog and Version tags.
 
 Done means that a repository gets the whole release flow from two short workflow
@@ -107,8 +130,8 @@ A job for one Project uses
 `if: contains(fromJSON(needs.release.outputs.projects).*.name, 'core')`.
 
 **Several Projects.** When the repository root holds a `notch-workspace.toml`, the
-actions version every Member with `notch version --all`. Otherwise they version the
-Project at the root with `notch version`. All Projects with something to release share
+actions version every Member with `notch version --all --json`. Otherwise they version the
+Project at the root with `notch version --json`. **[R1]** All Projects with something to release share
 one pull request and one release commit. Each keeps its own `CHANGELOG.md`, and gets
 its own Version tag and GitHub release. Bundled Projects follow notch-cli's
 [spec 0009](https://github.com/twanman1412/notch-cli/blob/develop/docs/specs/README.md).
@@ -152,7 +175,7 @@ The pull request `chore(release): 2 projects` then reads:
 | Input                | Actions          | Default        | Meaning |
 |----------------------|------------------|----------------|---------|
 | `token`              | all              | required       | a token that may write contents and pull requests. With the default `GITHUB_TOKEN`, CI doesn't run on the release pull request |
-| `notch-version`      | `release-pr`, `release` | the latest | the notch to install, 0.2.0 or later |
+| `notch-version`      | `release-pr` **[R4]** | the latest | the notch to install; it must know `notch version --json` **[R5]** |
 | `production-branch`  | all              | `master`       | where releases land |
 | `development-branch` | all              | `develop`      | where work lands |
 | `release-branch`     | `release-pr`, `release` | `release/next` | the branch the actions own and force-push |
@@ -167,24 +190,43 @@ Both `release-pr` and `release` give `projects`: a JSON array in Member order, w
 only the Projects that get a new Version. It is `[]` when there are none.
 
 ```json
-[{ "name": "core", "path": "libs/core", "version": "1.3.0", "previous": "1.2.0", "tag": "core@1.3.0" }]
+[{ "name": "core", "folder": "libs/core", "previous_version": "1.2.0", "version": "1.3.0", "bump": "minor", "tag": "core@1.3.0" }]
 ```
 
-`path` is the Project root relative to the repository root, `.` for the root itself.
+**[R2]** These are the keys of notch's own document, with the same meaning. `folder` is
+relative to the repository root, `.` for the root itself. The document's other keys are left
+out: a Changelog section can be too long for an output, and the rest says nothing here.
+
+### The release commit
+
+**[R3]** Its message is what `notch version --release` writes, plus a trailer:
+
+```
+chore(release): 2 projects
+
+- core@1.3.0
+- api@1.5.0
+
+Notch-Release: [{"name":"core","folder":"libs/core",...},{"name":"api",...}]
+```
+
+For one Project the subject is `chore(release): <tag>`, and there is no list. The trailer
+holds `projects` exactly as in the output, on one line. It is how `release-pr` tells
+`release` what to release, so a later version of `release` must still read it.
 
 ### `release-pr`
 
 1. Checks out `development-branch` with its full history and tags.
-2. Runs notch. When there is nothing to release (exit 4), it closes an open release
+2. Runs `notch version --json` once, with `--all` in a Workspace. **[R1]** When there is
+   nothing to release (exit 4), it closes an open release
    pull request with a comment, because that one is out of date, and succeeds with
    `changed=false`. On any other failure it fails with notch's output and changes nothing.
-3. Commits the changed Project files and Changelogs. The message is the one of
-   `notch version --release`: `chore(release): <tag>` for one Project, or
-   `chore(release): <n> projects` with a line `- <tag>` for each.
+3. Commits the changed Project files and Changelogs as the release commit above. **[R3]**
 4. Force-pushes `release-branch`, then opens or updates the pull request. Its title is
    the first line of the commit message.
 
-The body is the new Changelog section for a repository with only a root Project. For a
+**[R1]** Versions and Changelog sections in the body come from notch's document, not from
+`CHANGELOG.md`. The body is the new Changelog section for a repository with only a root Project. For a
 Workspace it is the table and sections shown above, also when one Project changes.
 notch's warnings come first, each on its own line under `> [!WARNING]`. GitHub allows
 65,536 characters. In a longer body, Changelog sections are replaced from the last one
@@ -195,8 +237,8 @@ up by a link to that Project's `CHANGELOG.md` on `release-branch`, until it fits
 1. Checks the event. It must be a merged pull request from `release-branch` of the same
    repository into `production-branch`, merged with a merge commit. If not, it fails
    before changing anything.
-2. Finds the released Projects: those whose Version differs between the release commit
-   and its parent. The Version comes from the merged commit.
+2. **[R4]** Reads the released Projects from the `Notch-Release` trailer of the release
+   commit. notch isn't installed or run.
 3. Creates an annotated Version tag for each on the merge commit, and pushes them all
    at once: every tag arrives, or none.
 4. Creates a GitHub release for each tag, with the tag as title and the Changelog
@@ -227,7 +269,8 @@ Each is a GitHub error annotation, and the action exits 1.
 | Problem | Message |
 |---------|---------|
 | no Project file or Workspace file at the root | `no notch.toml or notch-workspace.toml in the repository root` |
-| notch older than 0.2.0 | `notch <version> is too old: 0.2.0 or later is needed` |
+| **[R5]** notch exits 2, because it doesn't know `--json` or `--all` | `notch <version> is too old: it has no 'notch version --all --json'` |
+| **[R4]** no release commit in the pull request, or an unreadable trailer | `the release pull request has no release commit made by release-pr` |
 | not a merged release pull request | `release must run when a pull request from <release-branch> merges into <production-branch>` |
 | squashed or rebased | `the release pull request must be merged with a merge commit` |
 | tag on another commit | `<tag> already marks another commit` |
@@ -250,8 +293,17 @@ Each is a GitHub error annotation, and the action exits 1.
   added later without breaking anyone.
 - **One pull request for all Projects.** Bundled Projects get their Versions together,
   and `release/next` is one branch.
-- **Compare the release commit with its parent** to find the released Projects. "Has no
-  tag yet" would also tag a Project that never had a release.
+- **[R3] The release commit records what it releases**, in a trailer. The alternatives:
+  - Running notch again on `master`, with `--dry-run --json`. A newer notch could then
+    give another Version than the one that was reviewed.
+  - A hidden comment in the pull request. Anyone who may edit the body could change it.
+  - Comparing the Project files before and after, as in revision 1. It needs notch or a
+    TOML parser, and takes the most code.
+- **[R2] notch's names for the keys**, so that its documentation holds here too. Nothing is
+  released yet, so renaming them breaks nobody.
+- **[R5] No minimum Version of notch in the actions.** notch 0.2.0 may come out with or without
+  `--json`. A notch that doesn't know an option exits 2, and the actions pass nothing else
+  that could cause that.
 - **Only merge commits.** After a squash, `develop` and `master` have different histories:
   the back-merge conflicts, or old commits count again. Tried with notch 0.2.0.
 - **Close an out-of-date pull request.** A push to `develop` between the merge and the
@@ -263,12 +315,12 @@ Each is a GitHub error annotation, and the action exits 1.
 - **This repository releases itself** with `uses: ./release-pr` and so on. Its own step
   between `release` and `publish` moves the `v1` tag. The feature lands as `feat!:`, which
   takes 0.0.0 to 1.0.0.
-- **Depends on notch 0.2.0 being released.** Until then tests run against a build of
-  notch-cli's `develop`.
-- **Reading, the release commit** is the newest commit of the pull request, following first
-  parents, whose subject starts with `chore(release): `. Commits added on top of it are
-  released with it. Without such a commit, or when it changes no Version, `release` fails:
-  `the release pull request has no new Version`. A Project it adds is not released.
+- **[R6] Depends on notch-cli's spec 0010**, which is accepted but not built. Once it is, tests
+  run against a build of notch-cli until a release has it. CI needs that release.
+- **[R4] Reading, the release commit** is the newest commit of the pull request, following
+  first parents, that has a `Notch-Release` trailer. Commits added on top of it, for example
+  to correct a Changelog, are released with it. A Version or Tag pattern changed there by
+  hand is not picked up: the tags are those in the trailer.
 - **Reading, checkouts.** The actions work in a clone of their own under `RUNNER_TEMP`, and
   leave the job's checkout and `PATH` alone.
 - **Reading, a fork's `release/next`.** `release-pr` never edits or closes a pull request
@@ -284,7 +336,6 @@ Each is a GitHub error annotation, and the action exits 1.
 - **Reading, a rollback that fails** gives `cannot make <tag> a draft again` for each
   GitHub release that stays published, besides the first error.
 - **Reading, `publish` with `[]`** does nothing and succeeds.
-- **Reading, a prerelease of notch 0.2.0** is older than 0.2.0, and is refused.
 - **Commits and tags are made by `github-actions[bot]`.**
 
 ## Acceptance criteria
@@ -304,6 +355,11 @@ Each is a GitHub error annotation, and the action exits 1.
 - [ ] With only `docs` commits nothing is pushed, `changed` is `false`, `projects` is `[]`,
       and the action succeeds. An open release pull request is closed.
 - [ ] An invalid `notch.toml` fails with notch's message, and nothing is pushed.
+- [ ] **[R2]** `projects` holds the six fields for each Project, with `folder` `.` for a root
+      Project and `libs/core` for a Member there.
+- [ ] **[R3]** The release commit has the message above for one Project and for two, and its
+      trailer equals the `projects` output, also with a space, `"` or `é` in a folder.
+- [ ] **[R5]** A notch without `--json` fails with its message, and nothing is pushed.
 - [ ] A body of exactly 65,536 characters is kept. One more replaces the last section by a link.
 
 `release`
@@ -312,7 +368,12 @@ Each is a GitHub error annotation, and the action exits 1.
       GitHub release marked as the latest, and a back-merge.
 - [ ] Two of three Projects changed: two tags on the merge commit, two GitHub releases
       with their own notes, and none for the third, also when it never had a tag.
-- [ ] `projects` holds the five fields for each, with `path` `.` for a root Project.
+- [ ] **[R4]** `projects` equals the output `release-pr` gave, and `release` works on a machine
+      without notch.
+- [ ] **[R4]** With a commit added on top of the release commit, the same Projects are released,
+      from the merge commit.
+- [ ] **[R4]** A pull request without a release commit, or with a trailer that isn't valid JSON,
+      fails with its message and nothing tagged.
 - [ ] With `draft: true` the releases are drafts and `develop` is untouched.
 - [ ] In a Workspace no release is marked as the latest.
 - [ ] `1.0.0-rc.1` makes a prerelease that is not marked as the latest.
@@ -334,6 +395,5 @@ All
 - [ ] After a failure at each step, a rerun completes the release without duplicates.
 - [ ] After the back-merge, `notch version --all` exits 4 when nothing else changed.
 - [ ] Other branch names work through the inputs.
-- [ ] A notch before 0.2.0 fails with its message.
 - [ ] The tests pass on Linux and macOS.
 - [ ] This repository releases its own 1.0.0, and `v1` points at it.

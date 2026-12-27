@@ -330,6 +330,8 @@ Each is a GitHub error annotation, and the action exits 1.
 - **Reading, a body that is too long.** A replaced section keeps its heading. Release notes
   have a limit too, 125,000 characters. Longer ones become a link to the `CHANGELOG.md` at
   the Version tag.
+- **Reading, a missing Changelog section.** When `CHANGELOG.md` on the merge commit has no section
+  for the Version, the release notes are that link too.
 - **Reading, `pull-request`** is empty after an out-of-date pull request is closed.
 - **Reading, the back-merge** is tried once and then up to three times more. After that the
   action fails: `cannot push the merge of <production-branch> into <development-branch>`.

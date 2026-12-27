@@ -251,7 +251,7 @@ or prerelease as the latest, and refuses `--verify-tag` when the remote lacks th
 The last criterion also is the first run against the real GitHub, so it stays open until
 then. The feature must land on `develop` as `feat!:`.
 
-- [ ] Done
+- [x] Done
 
 ## Deviations
 
@@ -273,3 +273,5 @@ then. The feature must land on `develop` as `feat!:`.
   - C and D: `cannot list the GitHub releases`.
 - **C.** Every failed push counts as a lost race, also one refused for lack of permission.
 - **E.** `v1` is an annotated tag, and a prerelease doesn't move it.
+- **Core, `character_count`** uses `jq -n --rawfile text /dev/stdin '$text | length'`. The planned
+  `jq -Rs length` miscounts long multi-byte lines with jq 1.7, which GitHub's Ubuntu runners have.

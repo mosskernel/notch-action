@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install notch and the lint tools
+        env:
+          NOTCH_VERSION: ${{ vars.NOTCH_VERSION }}
+          NOTCH_INSTALL_DIR: ${{ runner.temp }}/notch
+        run: |
+          make dev-setup
+          echo "$NOTCH_INSTALL_DIR" >> "$GITHUB_PATH"
+      - run: notch run lint
+      - run: notch run test

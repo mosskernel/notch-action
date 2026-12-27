@@ -1,0 +1,17 @@
+# Lint tools, installed by make dev-setup
+/.tools/
+
+# Local environment
+.env
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Agent worktrees
+/.claude/worktrees/
+
+# Documentation reviews
+/docs/reviews/

@@ -1,0 +1,24 @@
+[project]
+name = "notch-action"
+version = "0.0.0"
+description = "GitHub actions that version and release a repository's projects with notch"
+
+[targets.test]
+description = "Run every test"
+command = 'for test in tests/*_test.sh; do bash "$test" || exit 1; done'
+
+[targets.lint]
+description = "Check the scripts and workflows, and their formatting"
+command = [
+    ".tools/bin/shfmt -d .",
+    ".tools/bin/shellcheck $(.tools/bin/shfmt -f .)",
+    'PATH="$PWD/.tools/bin:$PATH" .tools/bin/actionlint',
+]
+
+[targets.format]
+description = "Format every script"
+command = ".tools/bin/shfmt -w ."
+
+[targets.clean]
+description = "Remove the lint tools; make dev-setup installs them again"
+command = "rm -rf .tools"

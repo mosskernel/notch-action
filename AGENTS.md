@@ -1,0 +1,44 @@
+# notch-action
+
+GitHub composite actions, written in Bash and YAML, that version and release the
+projects in a repository with [notch](https://github.com/twanman1412/notch-cli).
+
+Follow CODING_STANDARDS.md for all code.
+
+## Where things are
+
+| File                  | Holds                                                        |
+|-----------------------|--------------------------------------------------------------|
+| `notch.toml`          | the Project file: the Targets, and the only place the Version is written |
+| `CODING_STANDARDS.md` | how code is written here; `shfmt` enforces the layout        |
+| `ARCHITECTURE.md`     | the module map (written by the `explore-codebase` skill)     |
+| `GLOSSARY.md`         | the domain language (kept by the `glossary` skill); notch's own terms are in notch-cli's glossary |
+| `docs/specs/`         | feature specs and their index, `docs/specs/README.md`        |
+| `docs/adr/`           | architecture decisions and their index, `docs/adr/README.md` |
+| `docs/reviews/`       | working reports of the `review` skill, ignored by git        |
+
+`scripts/install-notch.sh`, `scripts/platform.sh` and `tests/install_notch_test.sh`
+are copies from notch-cli. Fix them there first, then copy them again and run
+`notch run format`.
+
+## Branch flow
+
+- `master` holds released code. Only the release pull request lands there, as a merge commit.
+- `develop` holds integrated work. Feature branches `<type>/<kebab-summary>` start
+  from `develop` and land on it as one squash commit with a Conventional Commit message.
+- Releases will be made by this repository's own actions, once they exist. Never edit
+  the Version, `CHANGELOG.md` or tags by hand.
+- CI installs the latest released notch. If that release is broken, set the GitHub
+  repository variable `NOTCH_VERSION` to an earlier Version.
+
+## Targets
+
+`make dev-setup` installs notch and the lint tools and sets the git hooks path. Run it
+again to update them. The lint tools are pinned in `lint-requirements.txt`.
+
+| Target             | Does                                                          |
+|--------------------|---------------------------------------------------------------|
+| `notch run test`   | runs every `tests/*_test.sh`                                  |
+| `notch run lint`   | runs shfmt, ShellCheck and actionlint                         |
+| `notch run format` | formats every script                                          |
+| `notch run clean`  | removes `.tools/`                                             |

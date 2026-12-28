@@ -26,9 +26,14 @@ are copies from notch-cli. Fix them there first, then copy them again and run
 - `master` holds released code. Only the release pull request lands there, as a merge commit.
 - `develop` holds integrated work. Feature branches `<type>/<kebab-summary>` start
   from `develop` and land on it as one squash commit with a Conventional Commit message.
-- Releases will be made by this repository's own actions, once they exist. Never edit
-  the Version, `CHANGELOG.md` or tags by hand.
-- CI installs the latest released notch. If that release is broken, set the GitHub
+- Releases are made by this repository's own actions. `release-pr.yml` keeps the pull
+  request from `release/next` current. Merging it runs `release.yml`, which tags the
+  Version, moves the major tag (`v1`), publishes the GitHub release and merges `master`
+  back into `develop`. When a job fails, rerun the failed jobs.
+- Never edit the Version, `CHANGELOG.md` or tags by hand, and never push to `release/next`:
+  the next push to `develop` overwrites it.
+- Both workflows need the secret `RELEASE_TOKEN`, described in the README.
+- CI and `release-pr.yml` install the latest released notch. If that release is broken, set the GitHub
   repository variable `NOTCH_VERSION` to an earlier Version.
 
 ## Targets

@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# A fake GitHub CLI. It knows only the commands in the `case` at the end, with their
+# options in that order, and fails on any other.
+#
+# FAKE_GITHUB is the folder with its state:
+#   pull-requests.json  [{number, head, base, title, body, state, isCrossRepository, comments}],
+#                       where state is open, closed or merged
+#   releases.json       [{tagName, name, notes, isDraft, isPrerelease, isLatest}], newest first
+#   failures            the patterns of fail_gh, one per line
+#   late-failures       those of fail_gh_late
+#
+# Like gh, it reads GH_TOKEN and GH_REPO, which must equal GITHUB_REPOSITORY. The remote is at
+# $GITHUB_SERVER_URL/$GH_REPO.
+set -euo pipefail
+
+pull_requests=$FAKE_GITHUB/pull-requests.json
+releases=$FAKE_GITHUB/releases.json
+
+fail() {
+    echo "fake gh: $1" >&2
+    exit 1
+}
+
+# save <file>: replaces a file by stdin, which may be made from that file.
+save() {
+    cat > "$1.new"
+    mv "$1.new" "$1"
+}
+
+# fail_on_request <file> <command>...: fails when a pattern in that file of FAKE_GITHUB matches
+# the command, and forgets that pattern.
+fail_on_request() {
+    local failures=$FAKE_GITHUB/$1 pattern failed=''
+    shift
+    [[ -f $failures ]] || return 0
+
+    : > "$failures.new"
+    while IFS= read -r pattern; do
+        # Unquoted, because it is a pattern.
+        if [[ -z $failed && $* == *$pattern* ]]; then
+            failed=1
+        else
+            printf '%s\n' "$pattern" >> "$failures.new"
+        fi
+    done < "$failures"
+    mv "$failures.new" "$failures"
+
+    [[ -z $failed ]] || fail "HTTP 502, as the test asked: gh $*"
+}
+
+# has_ref <ref>: whether the remote has it.
+has_ref() {
+    git ls-remote --exit-code "$GITHUB_SERVER_URL/$GH_REPO" "$1" > /dev/null
+}
+
+# check_length <file> <limit>: GitHub refuses longer texts.
+check_length() {
+    local length
+    # `jq -Rs length` miscounts long lines, as character_count in scripts/changelog.sh explains.
+    length=$(jq -n --rawfile text "$1" '$text | length')
+    [[ $length -le $2 ]] || fail "HTTP 422: body is too long (maximum is $2 characters)"
+}
+
+has_pull_request() {
+    jq -e --argjson number "$1" 'any(.[]; .number == $number)' "$pull_requests" > /dev/null ||
+        fail "no pull request $1"
+}
+
+list_pull_requests() {
+    jq -c --arg head "$1" --arg base "$2" '
+        map(select(.head == $head and .base == $base and .state == "open"))
+        | sort_by(-.number) | map({number, isCrossRepository})' "$pull_requests"
+}
+
+create_pull_request() {
+    local head=$1 base=$2 title=$3 body_file=$4 number
+    has_ref "refs/heads/$head" || fail "HTTP 422: no branch $head"
+    has_ref "refs/heads/$base" || fail "HTTP 422: no branch $base"
+    check_length "$body_file" 65536
+    jq -e --arg head "$head" --arg base "$base" 'all(.[];
+        .head != $head or .base != $base or .state != "open" or .isCrossRepository)' "$pull_requests" > /dev/null ||
+        fail "a pull request for branch $head into branch $base already exists"
+
+    number=$(jq 'map(.number) | (max // 0) + 1' "$pull_requests")
+    jq --argjson number "$number" --arg head "$head" --arg base "$base" \
+        --arg title "$title" --rawfile body "$body_file" '. + [{
+            $number, $head, $base, $title, $body, state: "open", isCrossRepository: false, comments: []
+        }]' "$pull_requests" | save "$pull_requests"
+
+    echo "$GITHUB_SERVER_URL/$GH_REPO/pull/$number"
+}
+
+edit_pull_request() {
+    has_pull_request "$1"
+    check_length "$3" 65536
+
+    jq --argjson number "$1" --arg title "$2" --rawfile body "$3" \
+        'map(if .number == $number then . + {$title, $body} else . end)' "$pull_requests" | save "$pull_requests"
+    echo "{\"number\":$1}"
+}
+
+close_pull_request() {
+    has_pull_request "$1"
+
+    jq --argjson number "$1" --arg comment "$2" 'map(
+        if .number == $number and .state == "open"
+        then .state = "closed" | .comments += [$comment] else . end)' "$pull_requests" | save "$pull_requests"
+}
+
+# create_draft <tag> <title> <notes file> <whether it is a prerelease>
+# As on GitHub, a tag can have more than one draft.
+create_draft() {
+    has_ref "refs/tags/$1" ||
+        fail "tag $1 doesn't exist in the repo $GH_REPO, aborting due to --verify-tag flag"
+    check_length "$3" 125000
+
+    jq --arg tag "$1" --arg title "$2" --rawfile notes "$3" --argjson prerelease "$4" '[{
+        tagName: $tag, name: $title, $notes, isDraft: true, isPrerelease: $prerelease, isLatest: false
+    }] + .' "$releases" | save "$releases"
+    echo "$GITHUB_SERVER_URL/$GH_REPO/releases/tag/untagged-$1"
+}
+
+# edit_release <tag> <whether it is a draft> <true, false, or empty for GitHub's default>
+edit_release() {
+    local tag=$1 draft=$2 latest=$3 release
+    release=$(jq -c --arg tag "$tag" 'map(select(.tagName == $tag)) | first // empty' "$releases")
+    [[ -n $release ]] || fail "release not found"
+
+    if [[ $latest == true ]]; then
+        [[ $draft == false && $(jq .isPrerelease <<< "$release") == false ]] ||
+            fail "HTTP 422: latest release cannot be draft or prerelease"
+    elif [[ -z $latest ]]; then
+        # Only a newly published release becomes the latest by itself.
+        latest=$(jq --argjson draft "$draft" \
+            '($draft | not) and (.isLatest or (.isDraft and (.isPrerelease | not)))' <<< "$release")
+    fi
+
+    jq --arg tag "$tag" --argjson draft "$draft" --argjson latest "$latest" '
+        (map(.tagName) | index($tag)) as $edited
+        | if $latest then map(.isLatest = false) else . end
+        | .[$edited] += {isDraft: $draft, isLatest: $latest}' "$releases" | save "$releases"
+    echo "$GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag"
+}
+
+[[ -n ${GH_TOKEN:-} ]] || fail "set the GH_TOKEN environment variable"
+[[ -n ${GH_REPO:-} && $GH_REPO == "${GITHUB_REPOSITORY:-}" ]] || fail "GH_REPO is not the repository"
+fail_on_request failures "$@"
+
+unknown="unknown command: gh $*"
+case "${1:-} ${2:-}" in
+    'pr list')
+        [[ $# == 12 && $3 == --head && $5 == --base &&
+            "${*:7}" == '--state open --limit 1000 --json number,isCrossRepository' ]] || fail "$unknown"
+
+        list_pull_requests "$4" "$6"
+        ;;
+    'pr create')
+        [[ $# == 10 && $3 == --head && $5 == --base && $7 == --title && $9 == --body-file ]] || fail "$unknown"
+
+        create_pull_request "$4" "$6" "$8" "${10}"
+        ;;
+    'api --method')
+        [[ $# == 8 && $3 == PATCH && ${4%/*} == 'repos/{owner}/{repo}/pulls' ]] || fail "$unknown"
+        [[ $5 == -f && $6 == title=* && $7 == -F && $8 == body=@* ]] || fail "$unknown"
+
+        edit_pull_request "${4##*/}" "${6#title=}" "${8#body=@}"
+        ;;
+    'pr close')
+        [[ $# == 5 && $4 == --comment ]] || fail "$unknown"
+
+        close_pull_request "$3" "$5"
+        ;;
+    'release list')
+        [[ $* == 'release list --limit 1000 --json tagName,isDraft,isPrerelease,isLatest' ]] || fail "$unknown"
+
+        jq -c 'map({tagName, isDraft, isPrerelease, isLatest})' "$releases"
+        ;;
+    'release create')
+        [[ $# -ge 9 && "$4 $5 $6" == '--draft --verify-tag --title' && $8 == --notes-file ]] || fail "$unknown"
+        [[ $# == 9 || ($# == 10 && ${10} == --prerelease) ]] || fail "$unknown"
+
+        if [[ $# == 10 ]]; then prerelease=true; else prerelease=false; fi
+        create_draft "$3" "$7" "$9" "$prerelease"
+        ;;
+    'release edit')
+        [[ $# == 4 || $# == 5 ]] || fail "$unknown"
+
+        case ${5:-} in
+            '') latest='' ;;
+            --latest) latest=true ;;
+            --latest=false) latest=false ;;
+            *) fail "$unknown" ;;
+        esac
+        case $4 in
+            --draft=true) edit_release "$3" true "$latest" ;;
+            --draft=false) edit_release "$3" false "$latest" ;;
+            *) fail "$unknown" ;;
+        esac
+        ;;
+    *) fail "$unknown" ;;
+esac
+
+fail_on_request late-failures "$@"

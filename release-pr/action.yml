@@ -1,0 +1,52 @@
+name: Release pull request
+description: Keeps a pull request open with the new Versions and Changelogs that notch works out
+
+inputs:
+  token:
+    description: >-
+      A token that may write contents and pull requests. With the default GITHUB_TOKEN, CI
+      doesn't run on the release pull request.
+    required: true
+  notch-version:
+    description: The notch to install, by default the latest. It must know `notch version --json`.
+    default: ""
+  production-branch:
+    description: Where releases land
+    default: master
+  development-branch:
+    description: Where work lands
+    default: develop
+  release-branch:
+    description: The branch that the actions own and force-push
+    default: release/next
+
+outputs:
+  changed:
+    description: Whether there is something to release, true or false
+    value: ${{ steps.release-pr.outputs.changed }}
+  pull-request:
+    description: The number of the release pull request, or empty
+    value: ${{ steps.release-pr.outputs.pull-request }}
+  projects:
+    description: >-
+      The Projects that get a new Version, as a JSON array of objects with name, folder,
+      previous_version, version, bump and tag
+    value: ${{ steps.release-pr.outputs.projects }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install notch
+      shell: bash
+      env:
+        NOTCH_VERSION: ${{ inputs.notch-version }}
+      run: NOTCH_INSTALL_DIR="$RUNNER_TEMP/notch-action/bin" "$GITHUB_ACTION_PATH/../scripts/install-notch.sh"
+    - name: Update the release pull request
+      id: release-pr
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PRODUCTION_BRANCH: ${{ inputs.production-branch }}
+        DEVELOPMENT_BRANCH: ${{ inputs.development-branch }}
+        RELEASE_BRANCH: ${{ inputs.release-branch }}
+      run: PATH="$RUNNER_TEMP/notch-action/bin:$PATH" "$GITHUB_ACTION_PATH/../scripts/release-pr.sh"

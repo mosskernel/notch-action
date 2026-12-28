@@ -1,6 +1,9 @@
 # shellcheck shell=bash
 # The two steps of publish, which release also does without a draft. Source this file after
 # common.sh; it only defines functions.
+#
+# merge_back reads PRODUCTION_BRANCH and DEVELOPMENT_BRANCH. publish_releases runs gh, which reads
+# GH_TOKEN and GH_REPO.
 
 # publish_releases <released projects>: publishes their draft GitHub releases, all or none.
 # Those that are published already stay as they are. The current folder must hold the

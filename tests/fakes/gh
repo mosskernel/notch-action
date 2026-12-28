@@ -9,7 +9,8 @@
 #   failures            the patterns of fail_gh, one per line
 #   late-failures       those of fail_gh_late
 #
-# Like gh, it reads GH_TOKEN and GH_REPO. The remote is at $GITHUB_SERVER_URL/$GH_REPO.
+# Like gh, it reads GH_TOKEN and GH_REPO, which must equal GITHUB_REPOSITORY. The remote is at
+# $GITHUB_SERVER_URL/$GH_REPO.
 set -euo pipefail
 
 pull_requests=$FAKE_GITHUB/pull-requests.json

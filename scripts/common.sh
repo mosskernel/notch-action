@@ -2,8 +2,9 @@
 # What the actions share: errors, outputs, the clone they work in, and GitHub releases.
 # Source this file; it only defines functions.
 #
-# open_repository reads GH_TOKEN, GITHUB_SERVER_URL, GITHUB_REPOSITORY and RUNNER_TEMP,
-# and set_output reads GITHUB_OUTPUT.
+# open_repository reads GH_TOKEN, GITHUB_SERVER_URL, GITHUB_REPOSITORY and RUNNER_TEMP, and
+# sets GH_REPO. It adds to the GIT_CONFIG_COUNT that the caller may have set. set_output reads
+# GITHUB_OUTPUT. list_releases runs gh, which reads GH_TOKEN and GH_REPO.
 
 # Prints the message on stderr as a GitHub error annotation.
 report_error() {

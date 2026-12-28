@@ -253,10 +253,12 @@ race_pushes() {
 #!/usr/bin/env bash
 set -euo pipefail
 [[ \$1 == 'refs/heads/$DEVELOPMENT_BRANCH' ]] || exit 0
+
 HOOK
     cat >> "$remote/hooks/update" << 'HOOK'
 left=$(cat races)
 [[ $left -gt 0 ]] || exit 0
+
 echo $((left - 1)) > races
 
 export GIT_INDEX_FILE=$PWD/race-index

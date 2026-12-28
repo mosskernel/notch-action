@@ -151,33 +151,40 @@ case "${1:-} ${2:-}" in
     'pr list')
         [[ $# == 12 && $3 == --head && $5 == --base &&
             "${*:7}" == '--state open --limit 1000 --json number,isCrossRepository' ]] || fail "$unknown"
+
         list_pull_requests "$4" "$6"
         ;;
     'pr create')
         [[ $# == 10 && $3 == --head && $5 == --base && $7 == --title && $9 == --body-file ]] || fail "$unknown"
+
         create_pull_request "$4" "$6" "$8" "${10}"
         ;;
     'api --method')
         [[ $# == 8 && $3 == PATCH && ${4%/*} == 'repos/{owner}/{repo}/pulls' ]] || fail "$unknown"
         [[ $5 == -f && $6 == title=* && $7 == -F && $8 == body=@* ]] || fail "$unknown"
+
         edit_pull_request "${4##*/}" "${6#title=}" "${8#body=@}"
         ;;
     'pr close')
         [[ $# == 5 && $4 == --comment ]] || fail "$unknown"
+
         close_pull_request "$3" "$5"
         ;;
     'release list')
         [[ $* == 'release list --limit 1000 --json tagName,isDraft,isPrerelease,isLatest' ]] || fail "$unknown"
+
         jq -c 'map({tagName, isDraft, isPrerelease, isLatest})' "$releases"
         ;;
     'release create')
         [[ $# -ge 9 && "$4 $5 $6" == '--draft --verify-tag --title' && $8 == --notes-file ]] || fail "$unknown"
         [[ $# == 9 || ($# == 10 && ${10} == --prerelease) ]] || fail "$unknown"
+
         if [[ $# == 10 ]]; then prerelease=true; else prerelease=false; fi
         create_draft "$3" "$7" "$9" "$prerelease"
         ;;
     'release edit')
         [[ $# == 4 || $# == 5 ]] || fail "$unknown"
+
         case ${5:-} in
             '') latest='' ;;
             --latest) latest=true ;;

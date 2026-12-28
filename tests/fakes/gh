@@ -7,6 +7,7 @@
 #                       where state is open, closed or merged
 #   releases.json       [{tagName, name, notes, isDraft, isPrerelease, isLatest}], newest first
 #   failures            the patterns of fail_gh, one per line
+#   late-failures       those of fail_gh_late
 #
 # Like gh, it reads GH_TOKEN and GH_REPO. The remote is at $GITHUB_SERVER_URL/$GH_REPO.
 set -euo pipefail
@@ -25,21 +26,23 @@ save() {
     mv "$1.new" "$1"
 }
 
-# Fails when a pattern of fail_gh matches the command, and forgets that pattern.
+# fail_on_request <file> <command>...: fails when a pattern in that file of FAKE_GITHUB matches
+# the command, and forgets that pattern.
 fail_on_request() {
-    [[ -f $FAKE_GITHUB/failures ]] || return 0
+    local failures=$FAKE_GITHUB/$1 pattern failed=''
+    shift
+    [[ -f $failures ]] || return 0
 
-    local pattern failed=''
-    : > "$FAKE_GITHUB/failures.new"
+    : > "$failures.new"
     while IFS= read -r pattern; do
         # shellcheck disable=SC2053  # it is a pattern
         if [[ -z $failed && $* == *$pattern* ]]; then
             failed=1
         else
-            printf '%s\n' "$pattern" >> "$FAKE_GITHUB/failures.new"
+            printf '%s\n' "$pattern" >> "$failures.new"
         fi
-    done < "$FAKE_GITHUB/failures"
-    mv "$FAKE_GITHUB/failures.new" "$FAKE_GITHUB/failures"
+    done < "$failures"
+    mv "$failures.new" "$failures"
 
     [[ -z $failed ]] || fail "HTTP 502, as the test asked: gh $*"
 }
@@ -140,7 +143,7 @@ edit_release() {
 
 [[ -n ${GH_TOKEN:-} ]] || fail "set the GH_TOKEN environment variable"
 [[ -n ${GH_REPO:-} && $GH_REPO == "${GITHUB_REPOSITORY:-}" ]] || fail "GH_REPO is not the repository"
-fail_on_request "$@"
+fail_on_request failures "$@"
 
 unknown="unknown command: gh $*"
 case "${1:-} ${2:-}" in
@@ -188,3 +191,5 @@ case "${1:-} ${2:-}" in
         ;;
     *) fail "$unknown" ;;
 esac
+
+fail_on_request late-failures "$@"

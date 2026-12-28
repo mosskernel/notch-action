@@ -7,7 +7,7 @@
 # released files.
 publish_releases() {
     local released=$1 releases tag version is_draft latest tag_and_mark
-    local drafts=() published=()
+    local drafts=() tried=()
     releases=$(list_releases) || fail "cannot list the GitHub releases"
 
     # Check every Project before the first change.
@@ -27,18 +27,17 @@ publish_releases() {
     for tag_and_mark in "${drafts[@]}"; do
         # A tag holds no spaces.
         tag=${tag_and_mark% *}
+        tried+=("$tag")
         if ! gh release edit "$tag" --draft=false "${tag_and_mark##* }"; then
             report_error "cannot publish the GitHub release $tag"
-            # Bash 3.2 refuses to expand an empty array.
-            [[ ${#published[@]} == 0 ]] || make_drafts_again "${published[@]}"
+            # With this tag too: GitHub may have published it although gh failed, as after a timeout.
+            make_drafts_again "${tried[@]}"
             exit 1
         fi
-
-        published+=("$tag")
     done
 }
 
-# make_drafts_again <tag>...: reports each GitHub release that stays published.
+# make_drafts_again <tag>...: reports each GitHub release that may have stayed published.
 make_drafts_again() {
     local tag
     for tag in "$@"; do

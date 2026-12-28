@@ -333,6 +333,12 @@ fail_gh() {
     printf '%s\n' "$1" >> "$FAKE_GITHUB/failures"
 }
 
+# fail_gh_late <pattern>: the same, but GitHub has done what the call asked, as when its answer
+# gets lost.
+fail_gh_late() {
+    printf '%s\n' "$1" >> "$FAKE_GITHUB/late-failures"
+}
+
 # --- Runner ------------------------------------------------------------------
 
 # set_up <folder>: enters the test's folder, with an empty GitHub and the variables that GitHub

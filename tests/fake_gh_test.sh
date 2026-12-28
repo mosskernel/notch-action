@@ -210,6 +210,18 @@ test_a_chosen_command_fails_once() {
     assert_equal $'v0.2.0 published latest\nv0.1.0 published' "$(list_releases)"
 }
 
+test_a_chosen_command_fails_after_it_is_done() {
+    set_up_github
+    create_draft v0.1.0
+    fail_gh_late 'release edit'
+
+    assert_refused 'as the test asked' gh release edit v0.1.0 --draft=false --latest
+    assert_equal 'v0.1.0 published latest' "$(list_releases)"
+
+    gh release edit v0.1.0 --draft=true > /dev/null
+    assert_equal 'v0.1.0 draft' "$(list_releases)"
+}
+
 # --- Releases in the repository ----------------------------------------------
 
 test_a_release_branch_holds_the_versions_sections_and_message() {

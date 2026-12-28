@@ -177,7 +177,7 @@ test_when_one_fails_all_are_drafts_again_and_a_rerun_publishes_them() {
     assert_merged_back
 }
 
-test_when_the_first_fails_there_is_nothing_to_undo() {
+test_when_the_first_fails_it_stays_a_draft() {
     create_repository
     release_as_drafts "[$root]"
     fail_gh 'release edit v0.2.0 --draft=false'
@@ -186,6 +186,35 @@ test_when_the_first_fails_there_is_nothing_to_undo() {
 
     assert_failed 'cannot publish the GitHub release v0.2.0'
     assert_equal 1 "$(grep -c '^::error::' stderr)"
+    assert_equal 'v0.2.0 draft' "$(releases)"
+}
+
+# GitHub can publish a release although gh reports a failure, for example after a timeout.
+test_a_release_published_with_an_error_becomes_a_draft_again() {
+    create_workspace
+    release_as_drafts "[$core,$api,$docs]"
+    github release edit core@1.3.0 --draft=false --latest=false
+    fail_gh_late 'release edit docs@1.1.0 --draft=false'
+
+    run_action publish.sh
+
+    assert_failed 'cannot publish the GitHub release docs@1.1.0'
+    assert_equal $'api@1.5.0 draft\ncore@1.3.0 published\ndocs@1.1.0 draft' "$(releases)"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'api@1.5.0 published\ncore@1.3.0 published\ndocs@1.1.0 published' "$(releases)"
+}
+
+test_a_first_release_published_with_an_error_becomes_a_draft_again() {
+    create_repository
+    release_as_drafts "[$root]"
+    fail_gh_late 'release edit v0.2.0 --draft=false'
+
+    run_action publish.sh
+
+    assert_failed 'cannot publish the GitHub release v0.2.0'
     assert_equal 'v0.2.0 draft' "$(releases)"
 }
 

@@ -31,7 +31,6 @@ pull_request_body() {
     ! is_workspace || workspace=true
 
     # jq's length counts characters, as GitHub does. A Changelog section ends with a blank line.
-    # shellcheck disable=SC2016 # These are variables of jq.
     jq -j --arg warnings "$warnings" --arg links "$links" --argjson workspace "$workspace" '
         def warning_block:
             if $warnings == "" then "" else "> [!WARNING]\n\($warnings)\n\n" end;

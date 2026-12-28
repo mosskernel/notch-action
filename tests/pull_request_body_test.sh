@@ -13,7 +13,6 @@ max_characters=65536
 # write_document <project>...: writes the document of notch. A Project is
 # <name>|<folder>|<previous Version>|<Version>|<text below the heading>.
 write_document() {
-    # shellcheck disable=SC2016 # These are variables of jq.
     printf '%s\0' "$@" | jq -Rsc '{projects: [split("\u0000")[:-1][] | split("|")
         | {name: .[0], folder: .[1], previous_version: .[2], version: .[3], bump: "minor",
             tag: "\(.[0])@\(.[3])", changelog: "## \(.[3]) (2026-01-02)\n\n\(.[4])\n\n",
@@ -22,7 +21,6 @@ write_document() {
 
 # add_characters <count>: adds that many to the last Project's section, each of three bytes.
 add_characters() {
-    # shellcheck disable=SC2016 # These are variables of jq.
     jq -c --argjson count "$1" '.projects[-1].changelog |= (rtrimstr("\n\n") + "→" * $count + "\n\n")' \
         document > document.new
     mv document.new document

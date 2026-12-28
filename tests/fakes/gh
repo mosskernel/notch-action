@@ -35,7 +35,7 @@ fail_on_request() {
 
     : > "$failures.new"
     while IFS= read -r pattern; do
-        # shellcheck disable=SC2053  # it is a pattern
+        # Unquoted, because it is a pattern.
         if [[ -z $failed && $* == *$pattern* ]]; then
             failed=1
         else

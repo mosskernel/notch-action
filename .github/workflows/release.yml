@@ -47,6 +47,8 @@ jobs:
         env:
           TAG: ${{ fromJSON(needs.release.outputs.projects)[0].tag }}
         run: |
+          set -euo pipefail
+
           # Users of the major tag don't get prereleases. Build metadata may hold a hyphen too.
           [[ ${TAG%%+*} != *-* ]] || exit 0
 

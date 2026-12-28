@@ -24,7 +24,7 @@ create_pull_request() {
 }
 
 list_pull_requests() {
-    gh pr list --head release/next --base master --state open --json number,isCrossRepository
+    gh pr list --head release/next --base master --state open --limit 1000 --json number,isCrossRepository
 }
 
 # create_draft <tag> [--prerelease]
@@ -56,8 +56,8 @@ test_a_pull_request_is_created_and_listed() {
 
     assert_equal '[{"number":1,"isCrossRepository":false}]' "$(list_pull_requests)"
     assert_equal '["title","the é text\n\n"]' "$(jq -c '.[0] | [.title, .body]' "$FAKE_GITHUB/pull-requests.json")"
-    assert_equal '[]' "$(gh pr list --head other --base master --state open --json number,isCrossRepository)"
-    assert_equal '[]' "$(gh pr list --head release/next --base develop --state open --json number,isCrossRepository)"
+    assert_equal '[]' "$(gh pr list --head other --base master --state open --limit 1000 --json number,isCrossRepository)"
+    assert_equal '[]' "$(gh pr list --head release/next --base develop --state open --limit 1000 --json number,isCrossRepository)"
 }
 
 test_a_second_pull_request_for_a_branch_is_refused() {

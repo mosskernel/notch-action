@@ -29,7 +29,7 @@ run_notch() {
 # with the same name, but its pull request isn't ours.
 find_pull_request() {
     local pull_requests
-    pull_requests=$(gh pr list --head "$RELEASE_BRANCH" --base "$PRODUCTION_BRANCH" --state open \
+    pull_requests=$(gh pr list --head "$RELEASE_BRANCH" --base "$PRODUCTION_BRANCH" --state open --limit 1000 \
         --json number,isCrossRepository) || fail "cannot list the pull requests from $RELEASE_BRANCH"
 
     jq -r 'map(select(.isCrossRepository | not).number) | first // empty' <<< "$pull_requests"

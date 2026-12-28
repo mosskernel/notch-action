@@ -144,8 +144,8 @@ fail_on_request "$@"
 unknown="unknown command: gh $*"
 case "${1:-} ${2:-}" in
     'pr list')
-        [[ $# == 10 && $3 == --head && $5 == --base && "$7 $8 $9 ${10}" == '--state open --json number,isCrossRepository' ]] ||
-            fail "$unknown"
+        [[ $# == 12 && $3 == --head && $5 == --base &&
+            "${*:7}" == '--state open --limit 1000 --json number,isCrossRepository' ]] || fail "$unknown"
         list_pull_requests "$4" "$6"
         ;;
     'pr create')

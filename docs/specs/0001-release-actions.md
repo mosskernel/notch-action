@@ -1,6 +1,6 @@
 # 0001. Release actions
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-27
 
 Terms such as Project, Workspace, Bump and Version tag are those of
@@ -313,12 +313,25 @@ Each is a GitHub error annotation, and the action exits 1.
 - **Reading, the back-merge** is tried once and then up to three times more. After that the
   action fails: `cannot push the merge of <production-branch> into <development-branch>`.
 - **Reading, a rollback that fails** gives `cannot make <tag> a draft again` for each
-  GitHub release that stays published, besides the first error.
+  GitHub release that couldn't be made a draft, besides the first error. The one that failed to
+  publish is made a draft again too, because GitHub may have published it although `gh`
+  reported an error.
 - **Known limitation: immutable releases.** When a repository turns on this GitHub setting, a
   published release probably can't become a draft again (not tried). If publishing one of
   several Projects then fails, those already published stay so, with the error above.
   A rerun publishes the rest.
 - **Reading, `publish` with `[]`** does nothing and succeeds.
+- **Reading, other failures.** A git, `gh` or notch command that fails gives a message that names
+  the step, such as `cannot push the tags <a>, <b>`. A failed push of the back-merge always
+  counts as a lost race, also one that is refused for lack of permission.
+- **Reading, the major tag** of this repository is an annotated tag, and a prerelease doesn't
+  move it.
+- **The pull request is updated through REST**, not with `gh pr edit`. That also reads the review
+  requests, for which a classic token needs `read:org` besides the permissions above.
+- **Known limitation: the body can still be too long.** When it doesn't fit with every section
+  replaced by a link, it is sent as it is, and GitHub refuses it.
+- **Not tried on GitHub: no latest release in a Workspace.** Every release is published with
+  `--latest=false`. Whether GitHub then really marks none is only tested against a fake.
 - **Commits and tags are made by `github-actions[bot]`.**
 
 ## Acceptance criteria
@@ -378,5 +391,5 @@ All
 - [x] After a failure at each step, a rerun completes the release without duplicates.
 - [x] After the back-merge, `notch version --all` exits 4 when nothing else changed.
 - [x] Other branch names work through the inputs.
-- [ ] The tests pass on Linux and macOS.
+- [x] The tests pass on Linux and macOS.
 - [ ] This repository releases its own 1.0.0, and `v1` points at it.

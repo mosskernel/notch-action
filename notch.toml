@@ -1,6 +1,6 @@
 [project]
 name = "notch-action"
-version = "0.0.0"
+version = "1.0.0"
 description = "GitHub actions that version and release a repository's projects with notch"
 
 [targets.test]

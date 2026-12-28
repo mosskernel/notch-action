@@ -42,12 +42,14 @@ find_released_projects() {
     local commits commit code
     commits=$(git rev-list --first-parent 'HEAD^1..HEAD^2')
 
-    for commit in $commits; do
+    while IFS= read -r commit; do
+        [[ -n $commit ]] || break
+
         code=0
         read_release_commit "$commit" || code=$?
         [[ $code != 0 ]] || return 0
         [[ $code == 1 ]] || break
-    done
+    done <<< "$commits"
 
     fail "the release pull request has no release commit made by release-pr"
 }

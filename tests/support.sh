@@ -351,9 +351,9 @@ set_up() {
 
     # The caller's git settings, or those of a git hook, must not reach the tests.
     local variable
-    for variable in $(env | sed -n 's/^\(GIT_[A-Z0-9_]*\)=.*/\1/p'); do
+    while IFS= read -r variable; do
         unset "$variable"
-    done
+    done < <(env | sed -n 's/^\(GIT_[A-Z0-9_]*\)=.*/\1/p')
     unset XDG_CONFIG_HOME GH_REPO GH_HOST GITHUB_TOKEN
     export HOME=$test_dir/home GIT_CONFIG_NOSYSTEM=1
 
@@ -373,7 +373,8 @@ set_up() {
 # Runs every function named test_*, and returns 1 when one fails.
 run_tests() {
     local test status passed=0 failed=0
-    for test in $(declare -F | sed -n 's/^declare -f \(test_.*\)$/\1/p'); do
+    # Not on stdin, which the tests could read from.
+    while IFS= read -r test <&3; do
         # Not in an `if`, which would turn off `set -e` inside the test.
         set +e
         (
@@ -393,7 +394,7 @@ run_tests() {
             echo "FAIL $test"
             failed=$((failed + 1))
         fi
-    done
+    done 3< <(declare -F | sed -n 's/^declare -f \(test_.*\)$/\1/p')
 
     echo "$passed passed, $failed failed"
     [[ $failed == 0 ]]

@@ -347,7 +347,7 @@ test_a_rerun_after_a_failed_edit() {
     run_action release-pr.sh
     commit_file b.txt 'feat: add b'
 
-    assert_rerun_completes 'pr edit'
+    assert_rerun_completes 'api --method PATCH'
 
     assert_released 'chore(release): v0.2.0'
 }

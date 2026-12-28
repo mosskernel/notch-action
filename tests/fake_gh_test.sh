@@ -27,6 +27,11 @@ list_pull_requests() {
     gh pr list --head release/next --base master --state open --limit 1000 --json number,isCrossRepository
 }
 
+# edit_pull_request <number> <title>
+edit_pull_request() {
+    gh api --method PATCH "repos/{owner}/{repo}/pulls/$1" -f "title=$2" -F body=@text
+}
+
 # create_draft <tag> [--prerelease]
 create_draft() {
     gh release create "$1" --draft --verify-tag --title "$1" --notes-file text ${2:+"$2"} > /dev/null
@@ -78,10 +83,10 @@ test_a_pull_request_is_edited() {
     create_pull_request > /dev/null
     echo 'new text' > text
 
-    gh pr edit 1 --title 'new title' --body-file text
+    edit_pull_request 1 'new title' > /dev/null
 
     assert_equal '["new title","new text\n","open"]' "$(jq -c '.[0] | [.title, .body, .state]' "$FAKE_GITHUB/pull-requests.json")"
-    assert_refused 'no pull request 2' gh pr edit 2 --title t --body-file text
+    assert_refused 'no pull request 2' edit_pull_request 2 t
 }
 
 test_a_closed_pull_request_is_no_longer_listed() {
@@ -102,7 +107,7 @@ test_a_body_may_have_65536_characters() {
 
     printf 'x' >> text
 
-    assert_refused 'body is too long' gh pr edit 1 --title t --body-file text
+    assert_refused 'body is too long' edit_pull_request 1 t
 }
 
 # --- Releases ----------------------------------------------------------------
@@ -175,7 +180,9 @@ test_other_commands_are_refused() {
     assert_refused 'unknown command' gh release edit v0.1.0 --draft=false --prerelease
     assert_refused 'unknown command' gh pr list --head release/next --json number
     assert_refused 'unknown command' gh pr create --head release/next --base master --title t --body b
-    assert_refused 'unknown command' gh pr edit 1 --title t
+    assert_refused 'unknown command' gh pr edit 1 --title t --body-file text
+    assert_refused 'unknown command' gh api --method PATCH 'repos/{owner}/{repo}/pulls/1' -f title=t
+    assert_refused 'unknown command' gh api --method PATCH 'repos/{owner}/{repo}/issues/1' -f title=t -F body=@text
     assert_refused 'unknown command' gh pr close 1
 }
 

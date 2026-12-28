@@ -357,6 +357,7 @@ TOOL
 case ${0##*/}:$1 in
     git:push) step="git push ${!#}" ;;
     git:*) exec "$real" "$@" ;;
+    gh:api) step="gh $3 $4" ;;
     gh:*)
         step="gh $1 $2"
         [[ $3 == --* ]] || step+=" $3"
@@ -502,7 +503,7 @@ gh pr list
 gh pr create
 git push HEAD:refs/heads/release/next
 gh pr list
-gh pr edit 1
+gh PATCH repos/{owner}/{repo}/pulls/1
 git push refs/tags/docs@1.0.1
 gh release list
 gh release create core@1.3.0

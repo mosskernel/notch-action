@@ -64,7 +64,10 @@ update_pull_request() {
 
     number=$(find_pull_request)
     if [[ -n $number ]]; then
-        gh pr edit "$number" --title "$title" --body-file "$temp_dir/body" ||
+        # Not `gh pr edit`, which also reads who must review, and needs `read:org` for that with a
+        # classic token.
+        gh api --method PATCH "repos/{owner}/{repo}/pulls/$number" \
+            -f "title=$title" -F "body=@$temp_dir/body" > /dev/null ||
             fail "cannot update pull request $number"
     else
         url=$(gh pr create --head "$RELEASE_BRANCH" --base "$PRODUCTION_BRANCH" --title "$title" \

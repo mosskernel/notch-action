@@ -92,6 +92,7 @@ edit_pull_request() {
 
     jq --argjson number "$1" --arg title "$2" --rawfile body "$3" \
         'map(if .number == $number then . + {$title, $body} else . end)' "$pull_requests" | save "$pull_requests"
+    echo "{\"number\":$1}"
 }
 
 close_pull_request() {
@@ -152,9 +153,10 @@ case "${1:-} ${2:-}" in
         [[ $# == 10 && $3 == --head && $5 == --base && $7 == --title && $9 == --body-file ]] || fail "$unknown"
         create_pull_request "$4" "$6" "$8" "${10}"
         ;;
-    'pr edit')
-        [[ $# == 7 && $4 == --title && $6 == --body-file ]] || fail "$unknown"
-        edit_pull_request "$3" "$5" "$7"
+    'api --method')
+        [[ $# == 8 && $3 == PATCH && ${4%/*} == 'repos/{owner}/{repo}/pulls' ]] || fail "$unknown"
+        [[ $5 == -f && $6 == title=* && $7 == -F && $8 == body=@* ]] || fail "$unknown"
+        edit_pull_request "${4##*/}" "${6#title=}" "${8#body=@}"
         ;;
     'pr close')
         [[ $# == 5 && $4 == --comment ]] || fail "$unknown"

@@ -1,0 +1,29 @@
+name: Publish
+description: Publishes the draft GitHub releases of a release, and merges it back into the development branch
+
+inputs:
+  token:
+    description: A token that may write contents and pull requests
+    required: true
+  production-branch:
+    description: Where releases land
+    default: master
+  development-branch:
+    description: Where work lands
+    default: develop
+  projects:
+    description: The projects output of the release action
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Publish and merge back
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PRODUCTION_BRANCH: ${{ inputs.production-branch }}
+        DEVELOPMENT_BRANCH: ${{ inputs.development-branch }}
+        PROJECTS: ${{ inputs.projects }}
+      run: |
+        "$GITHUB_ACTION_PATH/../scripts/publish.sh"

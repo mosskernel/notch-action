@@ -1,0 +1,41 @@
+name: Release
+description: Tags the Versions of a merged release pull request, and creates their GitHub releases
+
+inputs:
+  token:
+    description: A token that may write contents and pull requests
+    required: true
+  production-branch:
+    description: Where releases land
+    default: master
+  development-branch:
+    description: Where work lands
+    default: develop
+  release-branch:
+    description: The branch that the actions own and force-push
+    default: release/next
+  draft:
+    description: Whether to stop after creating draft GitHub releases, for the publish action to finish
+    default: "false"
+
+outputs:
+  projects:
+    description: >-
+      The released Projects, as a JSON array of objects with name, folder, previous_version,
+      version, bump and tag
+    value: ${{ steps.release.outputs.projects }}
+
+runs:
+  using: composite
+  steps:
+    - name: Tag and release
+      id: release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PRODUCTION_BRANCH: ${{ inputs.production-branch }}
+        DEVELOPMENT_BRANCH: ${{ inputs.development-branch }}
+        RELEASE_BRANCH: ${{ inputs.release-branch }}
+        DRAFT: ${{ inputs.draft }}
+      run: |
+        "$GITHUB_ACTION_PATH/../scripts/release.sh"

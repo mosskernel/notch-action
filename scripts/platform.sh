@@ -6,15 +6,15 @@
 detect_platform() {
     local os arch
     case "$(uname -s)" in
-    Linux) os=linux ;;
-    Darwin) os=macos ;;
-    MINGW* | MSYS* | CYGWIN*) os=windows ;;
-    *) os=$(uname -s | tr '[:upper:]' '[:lower:]') ;;
+        Linux) os=linux ;;
+        Darwin) os=macos ;;
+        MINGW* | MSYS* | CYGWIN*) os=windows ;;
+        *) os=$(uname -s | tr '[:upper:]' '[:lower:]') ;;
     esac
     case "$(uname -m)" in
-    x86_64 | amd64) arch=x86_64 ;;
-    aarch64 | arm64) arch=arm64 ;;
-    *) arch=$(uname -m) ;;
+        x86_64 | amd64) arch=x86_64 ;;
+        aarch64 | arm64) arch=arm64 ;;
+        *) arch=$(uname -m) ;;
     esac
     echo "$os-$arch"
 }

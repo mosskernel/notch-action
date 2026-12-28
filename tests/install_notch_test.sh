@@ -17,7 +17,7 @@ mkdir "$work/fakes"
 
 # Serves $FAKE_GITHUB as the releases page: `latest` holds the latest Version, and
 # download/ the archives. With FAKE_OFFLINE set, no host can be reached.
-cat >"$work/fakes/curl" <<'FAKE'
+cat > "$work/fakes/curl" << 'FAKE'
 #!/usr/bin/env bash
 output=/dev/stdout format='' silent='' url=''
 while [[ $# -gt 0 ]]; do
@@ -53,7 +53,7 @@ cat "$file" > "$output"
 finish 0
 FAKE
 
-cat >"$work/fakes/uname" <<'FAKE'
+cat > "$work/fakes/uname" << 'FAKE'
 #!/usr/bin/env bash
 case ${1:-} in
     -m) echo "$FAKE_ARCH" ;;
@@ -62,7 +62,7 @@ esac
 FAKE
 
 # Git for Windows has no unzip.
-cat >"$work/fakes/unzip" <<'FAKE'
+cat > "$work/fakes/unzip" << 'FAKE'
 #!/usr/bin/env bash
 echo 'unzip: command not found' >&2
 exit 127
@@ -70,7 +70,7 @@ FAKE
 
 # Windows' own tar, which unpacks zip files too: tar.exe -xf <archive> -C <folder>
 mkdir -p "$work/windows/System32"
-cat >"$work/windows/System32/tar.exe" <<'FAKE'
+cat > "$work/windows/System32/tar.exe" << 'FAKE'
 #!/usr/bin/env bash
 [[ $# == 4 && $1 == -xf && $3 == -C ]] || exit 1
 cd "$4" && cmake -E tar xf "$2"
@@ -86,7 +86,7 @@ fail() {
 }
 
 sha256() {
-    if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi
+    if command -v sha256sum > /dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi
 }
 
 # A clean machine: linux-x86_64, an empty HOME and nothing released.
@@ -110,7 +110,7 @@ release() {
     [[ $platform != windows-* ]] || executable=notch.exe
 
     mkdir -p "$folder" "build/$name/bin"
-    printf '#!/bin/sh\n%s\n' "$code" >"build/$name/bin/$executable"
+    printf '#!/bin/sh\n%s\n' "$code" > "build/$name/bin/$executable"
     chmod +x "build/$name/bin/$executable"
 
     if [[ $platform == windows-* ]]; then
@@ -120,14 +120,14 @@ release() {
         archive=$name.tar.gz
         tar -czf "$folder/$archive" -C build "$name"
     fi
-    (cd "$folder" && sha256 "$archive" >"$archive.sha256")
-    echo "$version" >"$FAKE_GITHUB/latest"
+    (cd "$folder" && sha256 "$archive" > "$archive.sha256")
+    echo "$version" > "$FAKE_GITHUB/latest"
 }
 
 # Puts an old notch in the install folder, for a failure to leave alone.
 install_old_notch() {
     mkdir -p "$bin"
-    printf '#!/bin/sh\necho notch old\n' >"$bin/notch"
+    printf '#!/bin/sh\necho notch old\n' > "$bin/notch"
     chmod +x "$bin/notch"
     cp -p "$bin/notch" old_notch
 }
@@ -135,11 +135,11 @@ install_old_notch() {
 # Runs the script, and keeps its exit code, stdout and stderr.
 run_install() {
     exit_code=0
-    bash "$repo/scripts/install-notch.sh" >stdout 2>stderr </dev/null || exit_code=$?
+    bash "$repo/scripts/install-notch.sh" > stdout 2> stderr < /dev/null || exit_code=$?
 }
 
 assert_output() {
-    printf '%s' "$2" >expected
+    printf '%s' "$2" > expected
     cmp -s expected "$1" || fail "$1 is '$(cat "$1")', not '$2'"
 }
 
@@ -254,7 +254,7 @@ test_every_unix_platform_gets_its_own_archive() {
 
         [[ $exit_code == 0 ]] || fail "$platform: $(cat stderr)"
         [[ $("$bin/notch") == "notch $platform" ]] || fail "$platform got $("$bin/notch")"
-    done <<'PLATFORMS'
+    done << 'PLATFORMS'
 Linux x86_64 linux-x86_64
 Linux aarch64 linux-arm64
 Darwin arm64 macos-arm64
@@ -348,7 +348,7 @@ test_a_missing_checksum_file_cannot_be_downloaded() {
 
 test_a_damaged_archive_is_a_checksum_mismatch() {
     release 1.0.0
-    echo damage >>"$FAKE_GITHUB/download/v1.0.0/notch-v1.0.0-linux-x86_64.tar.gz"
+    echo damage >> "$FAKE_GITHUB/download/v1.0.0/notch-v1.0.0-linux-x86_64.tar.gz"
     install_old_notch
 
     run_install
@@ -358,7 +358,7 @@ test_a_damaged_archive_is_a_checksum_mismatch() {
 
 test_an_empty_checksum_file_is_a_checksum_mismatch() {
     release 1.0.0
-    : >"$FAKE_GITHUB/download/v1.0.0/notch-v1.0.0-linux-x86_64.tar.gz.sha256"
+    : > "$FAKE_GITHUB/download/v1.0.0/notch-v1.0.0-linux-x86_64.tar.gz.sha256"
     install_old_notch
 
     run_install
@@ -369,8 +369,8 @@ test_an_empty_checksum_file_is_a_checksum_mismatch() {
 test_a_file_that_is_no_archive_cannot_be_unpacked() {
     release 1.0.0
     cd "$FAKE_GITHUB/download/v1.0.0"
-    echo 'no archive' >notch-v1.0.0-linux-x86_64.tar.gz
-    sha256 notch-v1.0.0-linux-x86_64.tar.gz >notch-v1.0.0-linux-x86_64.tar.gz.sha256
+    echo 'no archive' > notch-v1.0.0-linux-x86_64.tar.gz
+    sha256 notch-v1.0.0-linux-x86_64.tar.gz > notch-v1.0.0-linux-x86_64.tar.gz.sha256
     cd "$OLDPWD"
     install_old_notch
 
@@ -384,7 +384,7 @@ test_an_archive_without_notch_cannot_be_unpacked() {
     cd "$FAKE_GITHUB/download/v1.0.0"
     mkdir -p notch-v1.0.0-linux-x86_64/bin
     tar -czf notch-v1.0.0-linux-x86_64.tar.gz notch-v1.0.0-linux-x86_64
-    sha256 notch-v1.0.0-linux-x86_64.tar.gz >notch-v1.0.0-linux-x86_64.tar.gz.sha256
+    sha256 notch-v1.0.0-linux-x86_64.tar.gz > notch-v1.0.0-linux-x86_64.tar.gz.sha256
     cd "$OLDPWD"
     install_old_notch
 
@@ -424,7 +424,7 @@ test_an_unusable_temporary_folder_is_reported() {
 
 test_an_install_folder_that_cannot_be_created_is_reported() {
     release 1.0.0
-    echo 'a file' >file
+    echo 'a file' > file
 
     NOTCH_INSTALL_DIR=$PWD/file/bin run_install
 
@@ -449,7 +449,7 @@ test_a_notch_that_cannot_be_replaced_is_reported() {
 passed=0
 failed=0
 for test in $(declare -F | sed -n 's/^declare -f \(test_.*\)$/\1/p'); do
-    if [[ $test == *shasum* ]] && ! command -v shasum >/dev/null; then
+    if [[ $test == *shasum* ]] && ! command -v shasum > /dev/null; then
         echo "skip $test"
         continue
     fi

@@ -1,0 +1,28 @@
+name: Release pull request
+
+# Keeps the pull request from release/next into master current, with this
+# repository's own action.
+
+on:
+  push:
+    branches: [develop]
+
+# Everything that writes uses RELEASE_TOKEN.
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: true
+
+jobs:
+  release-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./release-pr
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+          notch-version: ${{ vars.NOTCH_VERSION }}

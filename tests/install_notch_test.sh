@@ -6,7 +6,7 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-releases_url=https://github.com/twanman1412/notch-cli/releases
+releases_url=https://github.com/mosskernel/notch-cli/releases
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/install-notch-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -37,7 +37,7 @@ finish() {
     exit "$1"
 }
 
-base=https://github.com/twanman1412/notch-cli/releases
+base=https://github.com/mosskernel/notch-cli/releases
 [[ -z ${FAKE_OFFLINE:-} ]] || finish 7
 [[ $url == "$base"/* ]] || finish 6
 

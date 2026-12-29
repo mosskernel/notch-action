@@ -1,7 +1,7 @@
 # notch-action
 
 GitHub actions that version and release the projects in a repository with
-[notch](https://github.com/twanman1412/notch-cli), whether it holds one Project or a
+[notch](https://github.com/mosskernel/notch-cli), whether it holds one Project or a
 Workspace of twenty.
 
 | Action       | When                                  | Does |
@@ -49,7 +49,7 @@ jobs:
   release-pr:
     runs-on: ubuntu-latest
     steps:
-      - uses: twanman1412/notch-action/release-pr@v1
+      - uses: mosskernel/notch-action/release-pr@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
 ```
@@ -75,7 +75,7 @@ jobs:
     if: github.event.pull_request.merged && github.event.pull_request.head.ref == 'release/next'
     runs-on: ubuntu-latest
     steps:
-      - uses: twanman1412/notch-action/release@v1
+      - uses: mosskernel/notch-action/release@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
 ```
@@ -110,7 +110,7 @@ jobs:
       projects: ${{ steps.release.outputs.projects }}
     steps:
       - id: release
-        uses: twanman1412/notch-action/release@v1
+        uses: mosskernel/notch-action/release@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
           draft: true
@@ -140,7 +140,7 @@ jobs:
     needs: [release, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: twanman1412/notch-action/publish@v1
+      - uses: mosskernel/notch-action/publish@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
           projects: ${{ needs.release.outputs.projects }}

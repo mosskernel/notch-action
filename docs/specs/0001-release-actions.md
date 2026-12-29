@@ -4,7 +4,7 @@
 - **Date:** 2026-12-27
 
 Terms such as Project, Workspace, Bump and Version tag are those of
-[notch-cli's glossary](https://github.com/twanman1412/notch-cli/blob/develop/GLOSSARY.md).
+[notch-cli's glossary](https://github.com/mosskernel/notch-cli/blob/develop/GLOSSARY.md).
 
 ## Problem
 
@@ -41,7 +41,7 @@ jobs:
   release-pr:
     runs-on: ubuntu-latest
     steps:
-      - uses: twanman1412/notch-action/release-pr@v1
+      - uses: mosskernel/notch-action/release-pr@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
 ```
@@ -57,7 +57,7 @@ jobs:
     if: github.event.pull_request.merged && github.event.pull_request.head.ref == 'release/next'
     runs-on: ubuntu-latest
     steps:
-      - uses: twanman1412/notch-action/release@v1
+      - uses: mosskernel/notch-action/release@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
 ```
@@ -75,7 +75,7 @@ jobs:
       projects: ${{ steps.release.outputs.projects }}
     steps:
       - id: release
-        uses: twanman1412/notch-action/release@v1
+        uses: mosskernel/notch-action/release@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
           draft: true
@@ -97,7 +97,7 @@ jobs:
     needs: [release, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: twanman1412/notch-action/publish@v1
+      - uses: mosskernel/notch-action/publish@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
           projects: ${{ needs.release.outputs.projects }}
@@ -111,7 +111,7 @@ actions version every Member with `notch version --all --json`. Otherwise they v
 Project at the root with `notch version --json`. All Projects with something to release share
 one pull request and one release commit. Each keeps its own `CHANGELOG.md`, and gets
 its own Version tag and GitHub release. Bundled Projects follow notch-cli's
-[spec 0009](https://github.com/twanman1412/notch-cli/blob/develop/docs/specs/README.md).
+[spec 0009](https://github.com/mosskernel/notch-cli/blob/develop/docs/specs/README.md).
 
 The pull request `chore(release): 2 projects` then reads:
 
@@ -291,7 +291,7 @@ Each is a GitHub error annotation, and the action exits 1.
 - **This repository releases itself** with `uses: ./release-pr` and so on. Its own step
   between `release` and `publish` moves the `v1` tag. The feature lands as `feat!:`, which
   takes 0.0.0 to 1.0.0.
-- **Depends on [notch-cli's spec 0010](https://github.com/twanman1412/notch-cli/blob/develop/docs/specs/0010-version-output-as-json.md)**,
+- **Depends on [notch-cli's spec 0010](https://github.com/mosskernel/notch-cli/blob/develop/docs/specs/0010-version-output-as-json.md)**,
   which defines the document of `notch version --json`. The tests that run `release-pr` need
   notch 0.2.0 or later, and end with a clear message without it.
 - **Reading, the release commit** is the newest commit of the pull request, following

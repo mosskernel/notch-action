@@ -1,7 +1,7 @@
 # notch-action
 
 GitHub composite actions, written in Bash and YAML, that version and release the
-projects in a repository with [notch](https://github.com/twanman1412/notch-cli).
+projects in a repository with [notch](https://github.com/mosskernel/notch-cli).
 
 Follow CODING_STANDARDS.md for all code.
 

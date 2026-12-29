@@ -10,7 +10,7 @@ set -euo pipefail
 
 source "$(dirname "$0")/platform.sh"
 
-releases_url=https://github.com/twanman1412/notch-cli/releases
+releases_url=https://github.com/mosskernel/notch-cli/releases
 temp_dir=
 staging_dir=
 

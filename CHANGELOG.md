@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (2026-12-30)
+
+### Features
+
+- **install:** add an action that installs notch for the whole job (#4) (9832d97)
+
 ## 1.0.1 (2026-12-29)
 
 ### Bug fixes

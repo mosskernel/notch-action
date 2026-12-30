@@ -64,9 +64,14 @@ jobs:
         env:
           OUTCOME: ${{ steps.missing.outcome }}
         run: |
-          [[ $OUTCOME == failure ]] || { echo "the install's outcome is '$OUTCOME', not 'failure'" >&2; exit 1; }
-          [[ :$PATH: != */notch:* ]] || { echo "the PATH has a folder notch: $PATH" >&2; exit 1; }
-          [[ $(command -v notch) -ef $RUNNER_TEMP/decoy/notch ]] || { echo "the decoy is not the notch on the PATH: $PATH" >&2; exit 1; }
+          fail() {
+              echo "$1" >&2
+              exit 1
+          }
+
+          [[ $OUTCOME == failure ]] || fail "the install's outcome is '$OUTCOME', not 'failure'"
+          [[ :$PATH: != */notch:* ]] || fail "the PATH has a folder notch: $PATH"
+          [[ $(command -v notch) -ef $RUNNER_TEMP/decoy/notch ]] || fail "the decoy is not the notch on the PATH: $PATH"
 
       # Not from the script under test, which finds the latest Version in its own way.
       - name: Find the latest Version
@@ -74,8 +79,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(gh release view -R mosskernel/notch-cli --json tagName --jq .tagName) || { echo "cannot find the latest release" >&2; exit 1; }
-          [[ $tag == v?* ]] || { echo "the latest release has the tag '$tag', not v<version>" >&2; exit 1; }
+          fail() {
+              echo "$1" >&2
+              exit 1
+          }
+
+          tag=$(gh release view -R mosskernel/notch-cli --json tagName --jq .tagName) || fail "cannot find the latest release"
+          [[ $tag == v?* ]] || fail "the latest release has the tag '$tag', not v<version>"
 
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
 

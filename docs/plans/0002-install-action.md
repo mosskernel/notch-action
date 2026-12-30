@@ -109,7 +109,7 @@ depend on its path, input and folder.
   - The README has the example, the input and the platforms: by reading it.
   - Then set the spec's status, there and in `docs/specs/README.md`, to `Implemented`, and
     delete this plan before the merge.
-- [ ] Done
+- [x] Done
 
 ## Deviations
 

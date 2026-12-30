@@ -125,18 +125,18 @@ The step fails with the script's one line on stderr, `install-notch: <reason>`, 
 In this repository's CI, in a job that runs `uses: ./install` on `ubuntu-latest`,
 `macos-latest` and `windows-latest`:
 
-- [ ] Without `notch-version`, or with an empty one, a later step runs `notch --version`
+- [x] Without `notch-version`, or with an empty one, a later step runs `notch --version`
       and gets the latest published release.
-- [ ] With `notch-version: 0.2.0`, a later step runs `notch --version` and gets 0.2.0,
+- [x] With `notch-version: 0.2.0`, a later step runs `notch --version` and gets 0.2.0,
       also when `NOTCH_VERSION` is set to another Version in the job's environment.
-- [ ] In a later step, `command -v notch` gives the one in `$RUNNER_TEMP/notch`, also when
+- [x] In a later step, `command -v notch` gives the one in `$RUNNER_TEMP/notch`, also when
       another folder on the `PATH` holds a `notch`.
-- [ ] With `notch-version: 999.0.0`, the step fails, its log has
+- [x] With `notch-version: 999.0.0`, the step fails, its log has
       `install-notch: cannot download`, and `GITHUB_PATH` didn't gain the folder.
 
 Elsewhere:
 
-- [ ] After `install` with `notch-version: 0.2.0`, a `release-pr` step in the same job
+- [x] After `install` with `notch-version: 0.2.0`, a `release-pr` step in the same job
       leaves `notch --version` at 0.2.0. Checked by reading that the folders differ.
-- [ ] `notch run lint` and `notch run test` pass, and `scripts/install-notch.sh` is unchanged.
-- [ ] The README lists `install` with an example, its input, and the platforms it supports.
+- [x] `notch run lint` and `notch run test` pass, and `scripts/install-notch.sh` is unchanged.
+- [x] The README lists `install` with an example, its input, and the platforms it supports.

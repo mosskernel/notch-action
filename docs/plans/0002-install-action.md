@@ -72,7 +72,7 @@ depend on its path, input and folder.
   - In `AGENTS.md`, where it names the repository variable `NOTCH_VERSION`, add that the CI
     job `install` ignores it and fails while the latest release is broken.
 - **Verify:** `notch run lint`, `notch run test`
-- [ ] Done
+- [x] Done
 
 ### B. The README documents the action
 
@@ -90,7 +90,7 @@ depend on its path, input and folder.
     for "all" actions. `notch-version` is for `install` and `release-pr`; the minimum of
     0.2.0 holds only for `release-pr`. Say that it is an exact Version without `v`.
 - **Verify:** `notch run lint`; every input and default matches `install/action.yml`
-- [ ] Done
+- [x] Done
 
 ## Integration
 

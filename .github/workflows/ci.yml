@@ -30,3 +30,74 @@ jobs:
           echo "$NOTCH_INSTALL_DIR" >> "$GITHUB_PATH"
       - run: notch run lint
       - run: notch run test
+
+  # Runs the install action as a caller would. Each install changes the Version, so none
+  # can pass on the work of the one before.
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      # The action must ignore this: only its input chooses the Version.
+      NOTCH_VERSION: 0.1.0
+    steps:
+      - uses: actions/checkout@v7
+      - name: Put another notch on the PATH
+        run: |
+          mkdir "$RUNNER_TEMP/decoy"
+          printf '#!/usr/bin/env bash\necho "notch decoy"\n' > "$RUNNER_TEMP/decoy/notch"
+          chmod +x "$RUNNER_TEMP/decoy/notch"
+          echo "$RUNNER_TEMP/decoy" >> "$GITHUB_PATH"
+
+      - name: Install a Version that does not exist
+        id: missing
+        continue-on-error: true
+        uses: ./install
+        with:
+          notch-version: 999.0.0
+      - name: Check that it failed and left the PATH alone
+        env:
+          OUTCOME: ${{ steps.missing.outcome }}
+        run: |
+          [[ $OUTCOME == failure ]] || { echo "the install's outcome is '$OUTCOME', not 'failure'" >&2; exit 1; }
+          [[ :$PATH: != */notch:* ]] || { echo "the PATH has a folder notch: $PATH" >&2; exit 1; }
+          [[ $(command -v notch) -ef $RUNNER_TEMP/decoy/notch ]] || { echo "the decoy is not the notch on the PATH: $PATH" >&2; exit 1; }
+
+      # Not from the script under test, which finds the latest Version in its own way.
+      - name: Find the latest Version
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view -R mosskernel/notch-cli --json tagName --jq .tagName) || { echo "cannot find the latest release" >&2; exit 1; }
+          [[ $tag == v?* ]] || { echo "the latest release has the tag '$tag', not v<version>" >&2; exit 1; }
+
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install the latest Version
+        uses: ./install
+      - name: Check for the latest Version
+        env:
+          LATEST: ${{ steps.latest.outputs.version }}
+        run: tests/check-install.sh "$LATEST"
+
+      - name: Install a pinned Version
+        uses: ./install
+        with:
+          notch-version: 0.2.0
+      - name: Check for the pinned Version
+        run: tests/check-install.sh 0.2.0
+
+      - name: Install with an empty Version
+        uses: ./install
+        with:
+          notch-version: ""
+      - name: Check for the latest Version again
+        env:
+          LATEST: ${{ steps.latest.outputs.version }}
+        run: tests/check-install.sh "$LATEST"

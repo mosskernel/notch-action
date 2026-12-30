@@ -1,16 +1,48 @@
 # notch-action
 
-GitHub actions that version and release the projects in a repository with
-[notch](https://github.com/mosskernel/notch-cli), whether it holds one Project or a
-Workspace of twenty.
+GitHub actions for [notch](https://github.com/mosskernel/notch-cli). They install it in
+your CI, and version and release the projects in a repository, whether it holds one Project
+or a Workspace of twenty. You can use `install` without the other three.
 
 | Action       | When                                  | Does |
 |--------------|---------------------------------------|------|
+| `install`    | in any job that runs `notch`          | puts a released notch on the `PATH` of all later steps in the job |
 | `release-pr` | on each push to `develop`             | rebuilds `release/next` with the new Versions and Changelogs, and opens or updates its pull request into `master` |
 | `release`    | when that pull request merges         | tags the new Versions and creates their GitHub releases |
 | `publish`    | after your own build jobs, if you have any | publishes the draft GitHub releases and merges `master` back into `develop` |
 
+## Running Targets in CI
+
+`install` makes `notch` available to all later steps of the job:
+
+```yaml
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: mosskernel/notch-action/install@v1
+      - run: notch run test
+```
+
+It installs the latest published release. To stay on one Version, or to avoid a broken
+release, pin it:
+
+```yaml
+      - uses: mosskernel/notch-action/install@v1
+        with:
+          notch-version: 0.3.0
+```
+
+It works on Linux (x86_64 and arm64), macOS (arm64) and Windows (x86_64), and needs no
+checkout, token or permissions of its own. The checkout above is for `notch run test`.
+
 ## Before you start
+
+This section is for `release-pr`, `release` and `publish`. `install` needs none of it.
 
 - **Branches:** work lands on `develop`, with
   [Conventional Commits](https://www.conventionalcommits.org/), and releases land on
@@ -24,8 +56,8 @@ Workspace of twenty.
 - **Merge commits:** always merge the release pull request with a merge commit. `release`
   refuses one that was squashed or rebased, because `develop` and `master` would no longer
   share their history.
-- **notch 0.2.0 or later.** `release-pr` installs the latest notch itself, and the other
-  two actions don't use it.
+- **notch 0.2.0 or later**, for `release-pr`. It installs the latest notch itself, for its
+  own use only. `release` and `publish` don't use notch.
 - **A Linux or macOS runner** with `git`, `jq` and `gh`. GitHub's own runners have them.
 
 ## Without build steps
@@ -173,15 +205,15 @@ none, so `/releases/latest` doesn't work there.
 
 ## Inputs
 
-| Input                | Actions                 | Default        | Meaning |
-|----------------------|-------------------------|----------------|---------|
-| `token`              | all                     | required       | the token described above |
-| `notch-version`      | `release-pr`            | the latest     | the notch to install, 0.2.0 or later |
-| `production-branch`  | all                     | `master`       | where releases land |
-| `development-branch` | all                     | `develop`      | where work lands |
-| `release-branch`     | `release-pr`, `release` | `release/next` | the branch that the actions own and force-push |
-| `draft`              | `release`               | `false`        | stop after creating draft GitHub releases, for `publish` to finish |
-| `projects`           | `publish`               | required       | the `projects` output of `release` |
+| Input                | Actions                            | Default        | Meaning |
+|----------------------|------------------------------------|----------------|---------|
+| `token`              | `release-pr`, `release`, `publish` | required       | the token described above |
+| `notch-version`      | `install`, `release-pr`            | the latest     | the exact Version of notch to install, without `v`; for `release-pr`, 0.2.0 or later |
+| `production-branch`  | `release-pr`, `release`, `publish` | `master`       | where releases land |
+| `development-branch` | `release-pr`, `release`, `publish` | `develop`      | where work lands |
+| `release-branch`     | `release-pr`, `release`            | `release/next` | the branch that the actions own and force-push |
+| `draft`              | `release`                          | `false`        | stop after creating draft GitHub releases, for `publish` to finish |
+| `projects`           | `publish`                          | required       | the `projects` output of `release` |
 
 If you change a branch name, give it to every action that has the input, and change it in
 the workflows' `on:` and `if:` too.

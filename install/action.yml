@@ -1,0 +1,18 @@
+name: Install notch
+description: Puts a released notch on the PATH of all later steps in the job
+
+inputs:
+  notch-version:
+    description: The exact Version to install, without `v`, by default the latest published release
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install notch
+      shell: bash
+      env:
+        NOTCH_VERSION: ${{ inputs.notch-version }}
+      run: |
+        NOTCH_INSTALL_DIR="$RUNNER_TEMP/notch" "$GITHUB_ACTION_PATH/../scripts/install-notch.sh"
+        echo "$RUNNER_TEMP/notch" >> "$GITHUB_PATH"

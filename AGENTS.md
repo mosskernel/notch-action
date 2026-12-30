@@ -35,6 +35,7 @@ are copies from notch-cli. Fix them there first, then copy them again and run
 - Both workflows need the secret `RELEASE_TOKEN`, described in the README.
 - CI and `release-pr.yml` install the latest released notch. If that release is broken, set the GitHub
   repository variable `NOTCH_VERSION` to an earlier Version.
+  The CI job `install` ignores that variable, and fails while the latest release is broken.
 
 ## Targets
 

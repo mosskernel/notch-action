@@ -35,7 +35,7 @@ depend on its path, input and folder.
   - `NOTCH_VERSION=` : the latest notch in the folder, and the folder in `GITHUB_PATH`
   - `NOTCH_VERSION=0.2.0` : the same with 0.2.0
   - `NOTCH_VERSION=999.0.0` : exit 1, `install-notch: cannot download …`, and an empty `GITHUB_PATH`
-- [ ] Done
+- [x] Done
 
 ## Tasks
 

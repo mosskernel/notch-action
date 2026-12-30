@@ -1,6 +1,6 @@
 # 0002. Install action
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-30
 
 Terms such as Target and Version are those of

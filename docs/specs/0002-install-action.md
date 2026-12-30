@@ -114,6 +114,11 @@ The step fails with the script's one line on stderr, `install-notch: <reason>`, 
 - **Tested in this repository's CI**, on all three systems. The tests in `tests/` use no
   network, and `install_notch_test.sh` already covers the script. The `check` job keeps
   using `make dev-setup`, which developers use too.
+- **The CI job ignores the repository variable `NOTCH_VERSION`**, which the `check` job and
+  `release-pr.yml` follow. It tests that the latest release gets installed, so it fails
+  while that release is broken, also when the variable pins an earlier one.
+- **CI checks a failed install by the step's outcome and the `PATH`.** A later step can't
+  read an earlier one's log, so the message is checked by reading the log of the run once.
 
 ## Acceptance criteria
 

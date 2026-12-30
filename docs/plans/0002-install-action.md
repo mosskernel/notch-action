@@ -2,7 +2,7 @@
 
 - **Spec:** [0002](../specs/0002-install-action.md)
 - **Branch:** `feat/install-action`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 

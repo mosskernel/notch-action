@@ -2,7 +2,7 @@
 
 - **Spec:** [0003](../specs/0003-latest-release-in-a-workspace.md)
 - **Branch:** `feat/main-project`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 

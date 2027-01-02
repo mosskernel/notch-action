@@ -139,6 +139,20 @@ commit_file() {
     cd "$test_dir"
 }
 
+# mark_main <folder>: adds `main = true` below `version` in that folder's notch.toml on
+# the development branch, and pushes it.
+mark_main() {
+    local project_file=$1/notch.toml
+    update_work
+    cd "$test_dir/work"
+    awk '{ print } /^version = / { print "main = true" }' "$project_file" > "$test_dir/file.new"
+    mv "$test_dir/file.new" "$project_file"
+    git add -- "$project_file"
+    git commit --quiet -m 'chore: mark the main project'
+    git push --quiet origin "HEAD:$DEVELOPMENT_BRANCH"
+    cd "$test_dir"
+}
+
 # write_release <folder> <name> <version> <released>: writes the Version, those of the
 # released projects it bundles, and its Changelog section, which is:
 #   ## <version> (2026-01-02)
@@ -327,6 +341,23 @@ require_json_notch() {
     [[ $code != 127 ]] || fail "these tests need notch on the PATH; run make dev-setup"
     [[ $code != 2 ]] ||
         fail "these tests need a notch with 'notch version --json', not $(notch --version); run make dev-setup"
+}
+
+# Ends the test script when the notch on the PATH doesn't know `main`. Call it at the top of the
+# script, outside the tests.
+require_main_notch() {
+    local code=0
+    mkdir "$tests_dir/main-check"
+    cat > "$tests_dir/main-check/notch.toml" << 'TOML'
+[project]
+name = "example"
+version = "0.1.0"
+main = true
+TOML
+    (cd "$tests_dir/main-check" && notch project) > /dev/null 2>&1 || code=$?
+    [[ $code != 127 ]] || fail "these tests need notch on the PATH; run make dev-setup"
+    [[ $code == 0 ]] ||
+        fail "these tests need a notch that knows 'main', not $(notch --version); run make dev-setup"
 }
 
 # fail_gh <pattern>: makes the first gh call that holds the pattern fail, once. It is matched

@@ -103,7 +103,7 @@ test_a_feature_opens_a_pull_request() {
 
     assert_released 'chore(release): v0.2.0'
     assert_equal $'CHANGELOG.md\nnotch.toml' "$(released_files)"
-    assert_equal '[{"name":"example","folder":".","previous_version":"0.1.0","version":"0.2.0","bump":"minor","tag":"v0.2.0"}]' \
+    assert_equal '[{"name":"example","folder":".","previous_version":"0.1.0","version":"0.2.0","bump":"minor","tag":"v0.2.0","main":false}]' \
         "$(output projects)"
     assert_equal "chore(release): v0.2.0"$'\n\n'"Notch-Release: $(output projects)" \
         "$(git -C "$remote" log -1 --format=%B "$RELEASE_BRANCH")"
@@ -175,7 +175,7 @@ test_a_project_that_bundles_a_released_one_is_released_too() {
     run_action release-pr.sh
 
     assert_released 'chore(release): 2 projects'
-    assert_equal '[{"name":"core","folder":"libs/core","previous_version":"1.2.0","version":"1.3.0","bump":"minor","tag":"core@1.3.0"},{"name":"api","folder":"services/my api","previous_version":"1.4.0","version":"1.5.0","bump":"minor","tag":"api@1.5.0"}]' \
+    assert_equal '[{"name":"core","folder":"libs/core","previous_version":"1.2.0","version":"1.3.0","bump":"minor","tag":"core@1.3.0","main":false},{"name":"api","folder":"services/my api","previous_version":"1.4.0","version":"1.5.0","bump":"minor","tag":"api@1.5.0","main":false}]' \
         "$(output projects)"
 }
 

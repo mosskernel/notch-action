@@ -3,12 +3,13 @@
 # trailer. Source this file; it only defines functions.
 #
 # Released projects are a JSON array on one line, in Member order:
-#   [{"name","folder","previous_version","version","bump","tag"}]
+#   [{"name","folder","previous_version","version","bump","tag","main"}]
+# `main` is absent in the trailer of an older release-pr.
 
 # released_projects <document file>: prints the released projects of the document that
 # `notch version --json` printed.
 released_projects() {
-    jq -c '[.projects[] | {name, folder, previous_version, version, bump, tag}]' "$1"
+    jq -c '[.projects[] | {name, folder, previous_version, version, bump, tag, main: (.main // false)}]' "$1"
 }
 
 # release_commit_message <released projects>

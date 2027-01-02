@@ -40,7 +40,7 @@ Helpers in `tests/support.sh`:
 
 - **Verify:** `notch run test` and `notch run lint`, with notch 0.5.0, and `notch run test` with 0.4.0 too. In a scratch test script, `mark_main libs/core`
   after `create_workspace` changes one line on `develop`, and `require_main_notch` refuses notch 0.4.0.
-- [ ] Done
+- [x] Done
 
 ## Tasks
 

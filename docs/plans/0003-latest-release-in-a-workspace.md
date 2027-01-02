@@ -2,7 +2,7 @@
 
 - **Spec:** [0003](../specs/0003-latest-release-in-a-workspace.md)
 - **Branch:** `feat/main-project`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 
@@ -14,12 +14,8 @@ core ─┬─► A. release-pr tests ─┐
 
 ## Before you start
 
-Task A and the integration need a notch that knows `main`, from spec 0018 of notch-cli. No release has it yet: 0.4.0
-refuses the key. Until one does, build the branch `feat/main-project` of notch-cli and put that notch first on the
-`PATH`. The core, B and C don't need it.
-
-CI installs the latest released notch, so its job `check` fails on this branch from task A until notch-cli has
-released `main`. Don't merge before that.
+Task A and the integration need notch 0.5.0 or later, the first release that knows `main`. `make dev-setup` installs it, and
+CI gets it as the latest release.
 
 ## Core contract
 
@@ -42,7 +38,7 @@ Helpers in `tests/support.sh`:
 
 `tests/release_pr_test.sh` gets only `"main":false` in its two expected `projects` here. After that it is A's.
 
-- **Verify:** `notch run test` and `notch run lint`, also with notch 0.4.0. In a scratch test script, `mark_main libs/core`
+- **Verify:** `notch run test` and `notch run lint`, with notch 0.5.0, and `notch run test` with 0.4.0 too. In a scratch test script, `mark_main libs/core`
   after `create_workspace` changes one line on `develop`, and `require_main_notch` refuses notch 0.4.0.
 - [ ] Done
 
@@ -104,7 +100,7 @@ read the spec with its Decisions.
     Projects and prereleases leave the latest as it was; that a repository can have one Main Project; and that without one no
     release is marked. A repository with only a root Project needs no mark.
   - Say there and under "Before you start" that the mark needs notch 0.5.0 or later, which also matters for a pinned
-    `notch-version`. Everything else still needs 0.2.0. The integration checks the number.
+    `notch-version`. Everything else still needs 0.2.0.
   - README, "Outputs": seven keys, with `"main"` after `"tag"` in the example, and what it means.
   - Both `action.yml` files: add `main` to the keys in the description of `projects`. Nothing else changes there.
   - Spec 0001, "The latest release": one line that says spec 0003 changes this for a Workspace with a Main Project.
@@ -119,8 +115,7 @@ read the spec with its Decisions.
   - `workspace_flow` marks `libs/core` too. The drafts are still created in Member order, but `gh release edit core@1.3.0` now
     comes after those of `api` and `docs`, and `core@1.3.0` is the latest in the result, also after each failing step.
 
-  Then remove `require_json_notch` from `tests/support.sh`. Look up which release of notch-cli first has `main`, and
-  correct 0.5.0 in the README when it is another. Tick the criteria in the spec.
+  Then remove `require_json_notch` from `tests/support.sh`. Tick the criteria in the spec.
 - **Verify:** `notch run test` and `notch run lint` with a notch that knows `main`, and for the acceptance criteria:
 
 | Criteria | Proof |
@@ -131,7 +126,7 @@ read the spec with its Decisions.
 | Which release is the latest, and both failures with their reruns | `bash tests/publish_test.sh` |
 | The whole flow | `bash tests/release_flow_test.sh` |
 | README | read it against the spec |
-| CI on Linux and macOS | the job `check`, once the notch release with `main` is out |
+| CI on Linux and macOS | the job `check` |
 
 - [ ] Done
 

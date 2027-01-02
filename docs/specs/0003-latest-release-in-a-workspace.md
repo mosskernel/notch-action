@@ -92,6 +92,8 @@ make notch exit 3. `release-pr` then fails with notch's message, as for any inva
   uses the actions now.
 - **Merged after the notch release that has `main`.** The tests of `release-pr` run the real notch, and CI installs the
   latest released one, which refuses the key until then.
+- **Replaces the rule of spec 0001** that no release in a Workspace is marked. Spec 0001 keeps its text, and gets a line
+  under "The latest release" that points here.
 - **No ADR.** One optional key is added, and it follows from spec 0001.
 - **Known limitation:** when publishing the Main Project itself fails after GitHub did publish it, it becomes a draft
   again, and GitHub chooses the latest release until a rerun.

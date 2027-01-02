@@ -160,14 +160,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ matrix.project.tag }}
+      - uses: mosskernel/notch-action/install@v1
       - name: Build and upload
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           TAG: ${{ matrix.project.tag }}
           FOLDER: ${{ matrix.project.folder }}
         run: |
-          # Your own build, which here writes archives with a name for each system.
-          make -C "$FOLDER" package
+          # Your own build, here a Target `package` that writes archives with a name for each system.
+          notch --file "$FOLDER/notch.toml" run package
           gh release upload "$TAG" "$FOLDER"/dist/* --clobber
 
   publish:
@@ -264,15 +265,17 @@ whether the Project file has `main = true`.
 
 ## Developing
 
-You need Bash, Python 3 and Make, on Linux or macOS.
+You need Bash and Python 3, on Linux or macOS.
 
 ```sh
-make dev-setup
+bash scripts/install-notch.sh
+notch run dev-setup
 notch run test
 ```
 
-`make dev-setup` installs the latest released notch in `~/.local/bin`, which must
-be on your `PATH`, puts the lint tools in `.tools/`, and sets up the git hooks.
+`scripts/install-notch.sh` installs the latest released notch in `~/.local/bin`, which must
+be on your `PATH`. Run it again to update notch; this repository needs 0.5.0 or later.
+`notch run dev-setup` puts the lint tools in `.tools/` and sets up the git hooks.
 `notch project` lists the targets you can run.
 
 ## License

@@ -350,7 +350,7 @@ test_a_notch_without_main_ends_the_test_script() {
     assert_main_notch 0 0
     assert_main_notch 3 1
     grep -qF 'not notch 0.4.0' refusal || fail "it said: $(cat refusal)"
-    grep -qF 'make dev-setup' refusal || fail "it said: $(cat refusal)"
+    grep -qF 'bash scripts/install-notch.sh' refusal || fail "it said: $(cat refusal)"
 }
 
 run_tests

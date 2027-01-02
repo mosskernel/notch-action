@@ -343,9 +343,9 @@ version = "0.1.0"
 main = true
 TOML
     (cd "$tests_dir/main-check" && notch project) > /dev/null 2>&1 || code=$?
-    [[ $code != 127 ]] || fail "these tests need notch on the PATH; run make dev-setup"
+    [[ $code != 127 ]] || fail "these tests need notch on the PATH; run bash scripts/install-notch.sh"
     [[ $code == 0 ]] ||
-        fail "these tests need a notch that knows 'main', not $(notch --version); run make dev-setup"
+        fail "these tests need a notch that knows 'main', not $(notch --version); run bash scripts/install-notch.sh"
 }
 
 # fail_gh <pattern>: makes the first gh call that holds the pattern fail, once. It is matched

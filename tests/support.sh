@@ -331,18 +331,6 @@ MARK
     export PATH="$test_dir/forbidden:$PATH"
 }
 
-# Ends the test script when the notch on the PATH doesn't know --json. Call it at the top of the
-# script, outside the tests.
-require_json_notch() {
-    local code=0
-    # In an empty folder a notch that knows --json fails on the missing Project file.
-    mkdir "$tests_dir/empty"
-    (cd "$tests_dir/empty" && notch version --dry-run --json) > /dev/null 2>&1 || code=$?
-    [[ $code != 127 ]] || fail "these tests need notch on the PATH; run make dev-setup"
-    [[ $code != 2 ]] ||
-        fail "these tests need a notch with 'notch version --json', not $(notch --version); run make dev-setup"
-}
-
 # Ends the test script when the notch on the PATH doesn't know `main`. Call it at the top of the
 # script, outside the tests.
 require_main_notch() {

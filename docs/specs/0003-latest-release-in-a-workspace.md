@@ -103,26 +103,26 @@ make notch exit 3. `release-pr` then fails with notch's message, as for any inva
 
 `release-pr`
 
-- [ ] In a Workspace with a marked `axon` and an unmarked `cursor`, both with something to release, `projects` has
+- [x] In a Workspace with a marked `axon` and an unmarked `cursor`, both with something to release, `projects` has
       `"main":true` and `"main":false`, right after `tag`, and the trailer equals it.
-- [ ] A repository with only an unmarked root Project gives `"main":false`, and with a marked one `"main":true`.
-- [ ] A document of notch without `main` gives `"main":false` for each Project.
-- [ ] Two marked Members fail with notch's message, and nothing is pushed.
+- [x] A repository with only an unmarked root Project gives `"main":false`, and with a marked one `"main":true`.
+- [x] A document of notch without `main` gives `"main":false` for each Project.
+- [x] Two marked Members fail with notch's message, and nothing is pushed.
 
 `release` and `publish`
 
-- [ ] `projects` of `release` equals the trailer, also when that has no `main`.
-- [ ] With `axon` marked and both released, `axon` is the latest, also when it comes first in Member order, and both
+- [x] `projects` of `release` equals the trailer, also when that has no `main`.
+- [x] With `axon` marked and both released, `axon` is the latest, also when it comes first in Member order, and both
       with and without `draft`.
-- [ ] With only `cursor` released, the earlier release of `axon` is still the latest.
-- [ ] A prerelease of a marked `axon` is published, and the earlier latest release stays the latest.
-- [ ] In a Workspace where no Project is marked, or where `main` is absent, no release becomes the latest.
-- [ ] A root Project becomes the latest with `main` true, false and absent. Its prerelease doesn't.
-- [ ] When publishing `cursor` fails, `axon` was never published, all are drafts, and the earlier latest release is
+- [x] With only `cursor` released, the earlier release of `axon` is still the latest.
+- [x] A prerelease of a marked `axon` is published, and the earlier latest release stays the latest.
+- [x] In a Workspace where no Project is marked, or where `main` is absent, no release becomes the latest.
+- [x] A root Project becomes the latest with `main` true, false and absent. Its prerelease doesn't.
+- [x] When publishing `cursor` fails, `axon` was never published, all are drafts, and the earlier latest release is
       still the latest. A rerun publishes both, with `axon` as the latest.
-- [ ] When publishing `axon` fails, both are drafts afterwards. A rerun publishes both, with `axon` as the latest.
+- [x] When publishing `axon` fails, both are drafts afterwards. A rerun publishes both, with `axon` as the latest.
 
 All
 
-- [ ] The whole flow, from a push to `develop` with a marked Member to the back-merge, makes its release the latest.
-- [ ] The README says how to mark the Main Project and which notch that needs, and lists `main` under `projects`.
+- [x] The whole flow, from a push to `develop` with a marked Member to the back-merge, makes its release the latest.
+- [x] The README says how to mark the Main Project and which notch that needs, and lists `main` under `projects`.

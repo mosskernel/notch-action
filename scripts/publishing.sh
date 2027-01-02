@@ -5,25 +5,29 @@
 # merge_back reads PRODUCTION_BRANCH and DEVELOPMENT_BRANCH. publish_releases runs gh, which reads
 # GH_TOKEN and GH_REPO.
 
-# publish_releases <released projects>: publishes their draft GitHub releases, all or none.
+# publish_releases <released projects>: publishes their draft GitHub releases, all or none,
+# with the Main Project last. A release becomes the latest when its Version isn't a
+# prerelease and either the repository isn't a Workspace or the Project has `main: true`.
 # Those that are published already stay as they are. The current folder must hold the
 # released files.
 publish_releases() {
-    local released=$1 releases tag version is_draft latest tag_and_mark
+    local released=$1 releases tag version is_main is_draft latest tag_and_mark
     local drafts=() tried=()
     releases=$(list_releases) || fail "cannot list the GitHub releases"
 
     # Check every Project before the first change.
-    while IFS=$'\t' read -r tag version; do
+    while IFS=$'\t' read -r tag version is_main; do
         is_draft=$(jq -r --arg tag "$tag" \
             'map(select(.tagName == $tag)) | if length == 0 then "missing" else all(.[]; .isDraft) end' <<< "$releases")
         [[ $is_draft != missing ]] || fail "no GitHub release for $tag; run release again"
         [[ $is_draft == true ]] || continue
 
         latest=--latest=false
-        is_workspace || is_prerelease "$version" || latest=--latest
+        if ! is_prerelease "$version" && { ! is_workspace || [[ $is_main == true ]]; }; then
+            latest=--latest
+        fi
         drafts+=("$tag $latest")
-    done < <(jq -r '.[] | [.tag, .version] | @tsv' <<< "$released")
+    done < <(jq -r 'sort_by(.main == true)[] | [.tag, .version, (.main == true)] | @tsv' <<< "$released")
 
     [[ ${#drafts[@]} -gt 0 ]] || return 0
 

@@ -22,7 +22,7 @@ outputs:
   projects:
     description: >-
       The released Projects, as a JSON array of objects with name, folder, previous_version,
-      version, bump and tag
+      version, bump, tag and main
     value: ${{ steps.release.outputs.projects }}
 
 runs:

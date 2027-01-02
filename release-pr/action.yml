@@ -30,7 +30,7 @@ outputs:
   projects:
     description: >-
       The Projects that get a new Version, as a JSON array of objects with name, folder,
-      previous_version, version, bump and tag
+      previous_version, version, bump, tag and main
     value: ${{ steps.release-pr.outputs.projects }}
 
 runs:

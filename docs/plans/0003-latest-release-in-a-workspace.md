@@ -128,6 +128,9 @@ read the spec with its Decisions.
 | README | read it against the spec |
 | CI on Linux and macOS | the job `check` |
 
-- [ ] Done
+- [x] Done
 
 ## Deviations
+
+- Task C also added `(0.5.0 or later for a Main Project)` to the `notch-version` row in `README.md` "Inputs" to match "Before you start" and "Several Projects".
+- Integration also updated `tests/fake_gh_test.sh` to test `require_main_notch` instead of `require_json_notch` before removing `require_json_notch` from `tests/support.sh`.

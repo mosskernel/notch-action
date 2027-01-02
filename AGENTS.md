@@ -34,17 +34,21 @@ are copies from notch-cli. Fix them there first, then copy them again and run
   the next push to `develop` overwrites it.
 - Both workflows need the secret `RELEASE_TOKEN`, described in the README.
 - CI and `release-pr.yml` install the latest released notch. If that release is broken, set the GitHub
-  repository variable `NOTCH_VERSION` to an earlier Version.
+  repository variable `NOTCH_VERSION` to an earlier Version, 0.5.0 or later.
   The CI job `install` ignores that variable, and fails while the latest release is broken.
 
 ## Targets
 
-`make dev-setup` installs notch and the lint tools and sets the git hooks path. Run it
-again to update them. The lint tools are pinned in `lint-requirements.txt`.
+`bash scripts/install-notch.sh` installs the latest released notch in `~/.local/bin`; run it
+again to update notch. This repository needs notch 0.5.0 or later, for `main = true`.
 
-| Target             | Does                                                          |
-|--------------------|---------------------------------------------------------------|
-| `notch run test`   | runs every `tests/*_test.sh`                                  |
-| `notch run lint`   | runs shfmt, ShellCheck and actionlint                         |
-| `notch run format` | formats every script                                          |
-| `notch run clean`  | removes `.tools/`                                             |
+`notch run dev-setup` installs the lint tools, pinned in `lint-requirements.txt`, and sets the
+git hooks path. Run it again after the pins change.
+
+| Target                | Does                                                       |
+|-----------------------|------------------------------------------------------------|
+| `notch run dev-setup` | sets the git hooks path and installs the lint tools        |
+| `notch run test`      | runs every `tests/*_test.sh`                               |
+| `notch run lint`      | runs shfmt, ShellCheck and actionlint                      |
+| `notch run format`    | formats every script                                       |
+| `notch run clean`     | removes `.tools/`                                          |

@@ -30,13 +30,18 @@ assert_unreadable() {
 
 # --- Released projects -------------------------------------------------------
 
-test_released_projects_are_the_six_keys_in_member_order() {
-    jq -n --argjson core "$core" --argjson api "$api" '{projects: [
+test_released_projects_are_the_seven_keys_in_member_order() {
+    local core_main='{"name":"core","folder":"libs/core","previous_version":"1.2.0","version":"1.3.0","bump":"minor","tag":"core@1.3.0","main":true}'
+    local api_unmarked='{"name":"api","folder":"services/my api","previous_version":"1.4.0","version":"1.5.0","bump":"minor","tag":"api@1.5.0","main":false}'
+    local docs_absent='{"name":"docs","folder":"docs","previous_version":"1.0.0","version":"1.0.1","bump":"patch","tag":"docs@1.0.1","main":false}'
+    local docs='{"name":"docs","folder":"docs","previous_version":"1.0.0","version":"1.0.1","bump":"patch","tag":"docs@1.0.1"}'
+    jq -n --argjson core "$core_main" --argjson api "$api_unmarked" --argjson docs "$docs" '{projects: [
         $core + {changelog: "## 1.3.0\n", commits: [], bundles: [], release_commit: null, tagged: false, later: 1},
-        ({changelog: "", commits: []} + $api)
+        ({changelog: "", commits: []} + $api),
+        $docs
     ], later: 1}' > document.json
 
-    assert_equal "[$core,$api]" "$(released_projects document.json)"
+    assert_equal "[$core_main,$api_unmarked,$docs_absent]" "$(released_projects document.json)"
 }
 
 test_nothing_released_is_an_empty_list() {
@@ -80,6 +85,21 @@ test_any_folder_survives_the_commit() {
 
     assert_equal 0 "$exit_code"
     assert_equal "$released" "$(cat stdout)"
+}
+
+test_a_trailer_with_and_without_main_is_read_back_unchanged() {
+    local with_main='[{"name":"core","folder":"libs/core","previous_version":"1.2.0","version":"1.3.0","bump":"minor","tag":"core@1.3.0","main":true},{"name":"api","folder":"services/my api","previous_version":"1.4.0","version":"1.5.0","bump":"minor","tag":"api@1.5.0","main":false}]'
+    local without_main="[$core,$api]"
+
+    commit_message "$(release_commit_message "$with_main")"
+    read_head
+    assert_equal 0 "$exit_code"
+    assert_equal "$with_main" "$(cat stdout)"
+
+    commit_message "$(release_commit_message "$without_main")"
+    read_head
+    assert_equal 0 "$exit_code"
+    assert_equal "$without_main" "$(cat stdout)"
 }
 
 test_keys_of_a_later_version_are_kept() {

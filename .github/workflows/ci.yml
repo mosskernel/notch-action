@@ -20,13 +20,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: Install notch and the lint tools
+      - name: Install notch
         env:
           NOTCH_VERSION: ${{ vars.NOTCH_VERSION }}
           NOTCH_INSTALL_DIR: ${{ runner.temp }}/notch
         run: |
-          make dev-setup
+          bash scripts/install-notch.sh
           echo "$NOTCH_INSTALL_DIR" >> "$GITHUB_PATH"
+      - run: notch run dev-setup
       - run: notch run lint
       - run: notch run test
 

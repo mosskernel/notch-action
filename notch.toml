@@ -1,7 +1,16 @@
 [project]
 name = "notch-action"
-version = "1.1.0"
+version = "1.2.0"
 description = "GitHub actions that version and release a repository's projects with notch"
+main = true
+
+[targets.dev-setup]
+description = "Set up a clone: git hooks and the lint tools"
+command = [
+    "git config core.hooksPath .githooks",
+    "python3 -m venv .tools",
+    ".tools/bin/pip install --quiet --disable-pip-version-check -r lint-requirements.txt",
+]
 
 [targets.test]
 description = "Run every test"
@@ -20,5 +29,5 @@ description = "Format every script"
 command = ".tools/bin/shfmt -w ."
 
 [targets.clean]
-description = "Remove the lint tools; make dev-setup installs them again"
+description = "Remove the lint tools; dev-setup installs them again"
 command = "rm -rf .tools"

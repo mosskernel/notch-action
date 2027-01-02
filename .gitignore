@@ -1,4 +1,4 @@
-# Lint tools, installed by make dev-setup
+# Lint tools, installed by notch run dev-setup
 /.tools/
 
 # Local environment

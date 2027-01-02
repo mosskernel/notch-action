@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Tests the whole release flow: release-pr, the merge, release and publish, with all real
-# scripts and the notch on the PATH, which must know `notch version --json`.
+# scripts and the notch on the PATH, which must know `main`.
 set -euo pipefail
 
 source "$(dirname "$0")/support.sh"
 
-require_json_notch
+require_main_notch
 
 # --- Helpers -----------------------------------------------------------------
 
@@ -285,6 +285,51 @@ STATE
     assert_nothing_left
 }
 
+test_the_main_project_becomes_and_stays_the_latest() {
+    create_workspace
+    mark_main libs/core
+    commit_file libs/core/a.txt 'feat: add a'
+
+    propose
+    merge_release merge
+    release
+
+    assert_state << 'STATE'
+api@1.5.0 tag on Merge pull request #1 from release/next
+core@1.3.0 tag on Merge pull request #1 from release/next
+release api@1.5.0 published
+release core@1.3.0 published latest
+pull request 1 merged: chore(release): 2 projects
+branch develop
+branch master
+branch release/next
+develop: Merge 2 releases back into develop
+STATE
+    assert_nothing_left
+
+    commit_file docs/b.txt 'feat: add b'
+    propose
+    merge_release merge
+    release
+
+    assert_state << 'STATE'
+api@1.5.0 tag on Merge pull request #1 from release/next
+core@1.3.0 tag on Merge pull request #1 from release/next
+docs@1.1.0 tag on Merge pull request #2 from release/next
+release api@1.5.0 published
+release core@1.3.0 published latest
+release docs@1.1.0 published
+pull request 1 merged: chore(release): 2 projects
+pull request 2 merged: chore(release): docs@1.1.0
+branch develop
+branch master
+branch release/next
+develop: Merge docs@1.1.0 back into develop
+develop: Merge 2 releases back into develop
+STATE
+    assert_nothing_left
+}
+
 test_an_unusual_folder_survives_the_whole_flow() {
     local folder='libs/a "b" é'
     create_workspace
@@ -408,6 +453,7 @@ root_flow() {
 # merge and the back-merge. The last push opens a pull request that the back-merge closes.
 workspace_flow() {
     create_workspace
+    mark_main libs/core
     commit_file libs/core/a.txt 'feat: add a'
     run_step release-pr.sh
     commit_file docs/b.txt 'fix: correct b'
@@ -513,9 +559,9 @@ git push HEAD:refs/heads/release/next
 gh pr list
 gh pr create
 gh release list
-gh release edit core@1.3.0
 gh release edit api@1.5.0
 gh release edit docs@1.0.1
+gh release edit core@1.3.0
 git push HEAD:refs/heads/develop
 gh pr list
 gh pr close 2
@@ -526,7 +572,7 @@ api@1.5.0 tag on Merge pull request #1 from release/next
 core@1.3.0 tag on Merge pull request #1 from release/next
 docs@1.0.1 tag on Merge pull request #1 from release/next
 release api@1.5.0 published
-release core@1.3.0 published
+release core@1.3.0 published latest
 release docs@1.0.1 published
 pull request 1 merged: chore(release): 3 projects
 pull request 2 closed: chore(release): 3 projects

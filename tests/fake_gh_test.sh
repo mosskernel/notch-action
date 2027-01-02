@@ -335,21 +335,22 @@ test_a_forbidden_notch_fails_and_leaves_a_mark() {
     rm notch-was-run
 }
 
-# assert_json_notch <exit code of notch> <expected exit code>
-assert_json_notch() {
+# assert_main_notch <exit code of notch> <expected exit code>
+assert_main_notch() {
     local code=0
     mkdir -p old
     # shellcheck disable=SC2016  # the old notch expands it
-    printf '#!/bin/sh\n[ "$1" = --version ] && echo "notch 0.1.0" && exit\nexit %s\n' "$1" > old/notch
+    printf '#!/bin/sh\n[ "$1" = --version ] && echo "notch 0.4.0" && exit\nexit %s\n' "$1" > old/notch
     chmod +x old/notch
-    PATH="$PWD/old:$PATH" bash -c 'source "$1/tests/support.sh"; require_json_notch' test "$repo" 2> refusal || code=$?
+    PATH="$PWD/old:$PATH" bash -c 'source "$1/tests/support.sh"; require_main_notch' test "$repo" 2> refusal || code=$?
     assert_equal "$2" "$code"
 }
 
-test_a_notch_without_json_ends_the_test_script() {
-    assert_json_notch 3 0
-    assert_json_notch 2 1
-    grep -qF 'not notch 0.1.0' refusal || fail "it said: $(cat refusal)"
+test_a_notch_without_main_ends_the_test_script() {
+    assert_main_notch 0 0
+    assert_main_notch 3 1
+    grep -qF 'not notch 0.4.0' refusal || fail "it said: $(cat refusal)"
+    grep -qF 'bash scripts/install-notch.sh' refusal || fail "it said: $(cat refusal)"
 }
 
 run_tests

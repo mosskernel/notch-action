@@ -1,6 +1,6 @@
 # 0003. Latest release in a Workspace
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2027-01-02
 
 Builds on [spec 0001](0001-release-actions.md), and on notch-cli's

@@ -59,7 +59,7 @@ read the spec with its Decisions.
   - Two marked Members, `libs/core` and `docs`, with something to release: exit 1, an `::error::` line that holds
     `projects 'core' and 'docs' are both marked as main in one repository`, and `assert_nothing_changed`.
 - **Verify:** `bash tests/release_pr_test.sh` with a notch that knows `main`; `notch run lint`
-- [ ] Done
+- [x] Done
 
 ### B. The Main Project is published last, as the latest
 
@@ -88,7 +88,7 @@ read the spec with its Decisions.
   - Test in `release_test.sh`: `projects` equals a trailer that has `main`, true and false. The existing test covers one
     without. Tags and drafts are still created in Member order when the first Project is marked.
 - **Verify:** `bash tests/publish_test.sh`, `bash tests/release_test.sh`, `notch run lint`
-- [ ] Done
+- [x] Done
 
 ### C. The documentation explains the mark
 
@@ -105,7 +105,7 @@ read the spec with its Decisions.
   - Both `action.yml` files: add `main` to the keys in the description of `projects`. Nothing else changes there.
   - Spec 0001, "The latest release": one line that says spec 0003 changes this for a Workspace with a Main Project.
 - **Verify:** `notch run lint`; read it against the spec's Contract
-- [ ] Done
+- [x] Done
 
 ## Integration
 

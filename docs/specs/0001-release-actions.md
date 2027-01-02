@@ -235,6 +235,9 @@ up by a link to that Project's `CHANGELOG.md` on `release-branch`, until it fits
 only a root Project it is each new release. In a Workspace none is marked, so
 `/releases/latest` doesn't work there.
 
+[Spec 0003](0003-latest-release-in-a-workspace.md) changes this for a Workspace with a
+Main Project.
+
 **Running again.** Each action can be rerun after a failure and does only what is left.
 A tag on the merge commit, an existing or published GitHub release, and a finished
 back-merge are skipped. A tag on another commit is an error.

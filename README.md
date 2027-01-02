@@ -57,7 +57,9 @@ This section is for `release-pr`, `release` and `publish`. `install` needs none 
   refuses one that was squashed or rebased, because `develop` and `master` would no longer
   share their history.
 - **notch 0.2.0 or later**, for `release-pr`. It installs the latest notch itself, for its
-  own use only. `release` and `publish` don't use notch.
+  own use only. A Main Project needs 0.5.0 or later, which also matters if you pin
+  `notch-version`; everything else still needs 0.2.0. `release` and `publish` don't use
+  notch.
 - **A Linux or macOS runner** with `git`, `jq` and `gh`. GitHub's own runners have them.
 
 ## Without build steps
@@ -200,15 +202,30 @@ With a `notch-workspace.toml` in the repository root, the actions version every 
 Projects with something to release share one pull request, and each gets its own
 Changelog, Version tag and GitHub release.
 
-GitHub marks one release per repository as the latest. In a Workspace the actions mark
-none, so `/releases/latest` doesn't work there.
+GitHub marks one release per repository as the latest. To mark a Member of a Workspace as
+its Main Project, add `main = true` to that Member's `notch.toml`:
+
+```toml
+# libs/core/notch.toml
+[project]
+name = "core"
+version = "1.2.0"
+main = true
+```
+
+Its release becomes the latest, so `/releases/latest` leads to it. Releases of other
+Projects and prereleases leave the latest as it was. A repository can have one Main Project;
+without one, no release is marked. A repository with only a root Project needs no mark.
+
+The mark needs notch 0.5.0 or later, which also matters if you pin `notch-version`.
+Everything else still needs 0.2.0.
 
 ## Inputs
 
 | Input                | Actions                            | Default        | Meaning |
 |----------------------|------------------------------------|----------------|---------|
 | `token`              | `release-pr`, `release`, `publish` | required       | the token described above |
-| `notch-version`      | `install`, `release-pr`            | the latest     | the exact Version of notch to install, without `v`; for `release-pr`, 0.2.0 or later |
+| `notch-version`      | `install`, `release-pr`            | the latest     | the exact Version of notch to install, without `v`; for `release-pr`, 0.2.0 or later (0.5.0 or later for a Main Project) |
 | `production-branch`  | `release-pr`, `release`, `publish` | `master`       | where releases land |
 | `development-branch` | `release-pr`, `release`, `publish` | `develop`      | where work lands |
 | `release-branch`     | `release-pr`, `release`            | `release/next` | the branch that the actions own and force-push |
@@ -226,7 +243,7 @@ the workflows' `on:` and `if:` too.
 | `pull-request` | `release-pr`            | the number of the release pull request, or empty |
 | `projects`     | `release-pr`, `release` | the Projects that get a new Version, as a JSON array |
 
-`projects` is `[]` when there is nothing to release. Each Project in it has six keys:
+`projects` is `[]` when there is nothing to release. Each Project in it has seven keys:
 
 ```json
 [
@@ -236,12 +253,14 @@ the workflows' `on:` and `if:` too.
     "previous_version": "1.2.0",
     "version": "1.3.0",
     "bump": "minor",
-    "tag": "core@1.3.0"
+    "tag": "core@1.3.0",
+    "main": true
   }
 ]
 ```
 
-`folder` is relative to the repository root, and `.` for the root itself.
+`folder` is relative to the repository root, and `.` for the root itself. `main` is
+whether the Project file has `main = true`.
 
 ## Developing
 

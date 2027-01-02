@@ -130,6 +130,38 @@ test_projects_is_what_the_release_commit_records() {
     assert_equal "[$core,$api]" "$(output projects)"
 }
 
+test_projects_keeps_the_main_mark_from_the_release_commit() {
+    local released
+    create_workspace
+    released="[$(jq -c '.main = true' <<< "$core"),$(jq -c '.main = false' <<< "$api")]"
+    push_release "$released"
+    merge_release merge
+
+    release
+
+    assert_succeeded
+    assert_equal "$released" "$(output projects)"
+}
+
+test_tags_and_drafts_keep_member_order_when_the_first_project_is_marked() {
+    local released
+    create_workspace
+    released="[$(jq -c '.main = true' <<< "$core"),$(jq -c '.main = false' <<< "$api")]"
+    push_release "$released"
+    merge_release merge
+    cat > "$remote/hooks/update" << 'HOOK'
+#!/bin/sh
+echo "$1" >> tag-order
+HOOK
+    chmod +x "$remote/hooks/update"
+
+    release
+
+    assert_succeeded
+    assert_equal $'refs/tags/core@1.3.0\nrefs/tags/api@1.5.0' "$(cat "$remote/tag-order")"
+    assert_equal $'core@1.3.0\napi@1.5.0' "$(jq -r 'reverse | .[].tagName' "$FAKE_GITHUB/releases.json")"
+}
+
 test_a_prerelease_version_makes_a_prerelease() {
     local released
     create_workspace

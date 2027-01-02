@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Tests scripts/release-pr.sh with the notch on the PATH, which must know
-# `notch version --json`.
+# `notch version --json` and `main`.
 set -euo pipefail
 
 source "$(dirname "$0")/support.sh"
 
-require_json_notch
+require_main_notch
 
 # --- Helpers -----------------------------------------------------------------
 
@@ -103,7 +103,21 @@ test_a_feature_opens_a_pull_request() {
 
     assert_released 'chore(release): v0.2.0'
     assert_equal $'CHANGELOG.md\nnotch.toml' "$(released_files)"
-    assert_equal '[{"name":"example","folder":".","previous_version":"0.1.0","version":"0.2.0","bump":"minor","tag":"v0.2.0"}]' \
+    assert_equal '[{"name":"example","folder":".","previous_version":"0.1.0","version":"0.2.0","bump":"minor","tag":"v0.2.0","main":false}]' \
+        "$(output projects)"
+    assert_equal "chore(release): v0.2.0"$'\n\n'"Notch-Release: $(output projects)" \
+        "$(git -C "$remote" log -1 --format=%B "$RELEASE_BRANCH")"
+}
+
+test_a_marked_root_project_has_main_true() {
+    create_repository
+    mark_main .
+    commit_file a.txt 'feat: add a'
+
+    run_action release-pr.sh
+
+    assert_released 'chore(release): v0.2.0'
+    assert_equal '[{"name":"example","folder":".","previous_version":"0.1.0","version":"0.2.0","bump":"minor","tag":"v0.2.0","main":true}]' \
         "$(output projects)"
     assert_equal "chore(release): v0.2.0"$'\n\n'"Notch-Release: $(output projects)" \
         "$(git -C "$remote" log -1 --format=%B "$RELEASE_BRANCH")"
@@ -175,8 +189,22 @@ test_a_project_that_bundles_a_released_one_is_released_too() {
     run_action release-pr.sh
 
     assert_released 'chore(release): 2 projects'
-    assert_equal '[{"name":"core","folder":"libs/core","previous_version":"1.2.0","version":"1.3.0","bump":"minor","tag":"core@1.3.0"},{"name":"api","folder":"services/my api","previous_version":"1.4.0","version":"1.5.0","bump":"minor","tag":"api@1.5.0"}]' \
+    assert_equal '[{"name":"core","folder":"libs/core","previous_version":"1.2.0","version":"1.3.0","bump":"minor","tag":"core@1.3.0","main":false},{"name":"api","folder":"services/my api","previous_version":"1.4.0","version":"1.5.0","bump":"minor","tag":"api@1.5.0","main":false}]' \
         "$(output projects)"
+}
+
+test_a_marked_project_of_a_workspace_has_main_true() {
+    create_workspace
+    mark_main libs/core
+    commit_file libs/core/a.txt 'feat: add a'
+
+    run_action release-pr.sh
+
+    assert_released 'chore(release): 2 projects'
+    assert_equal '[{"name":"core","folder":"libs/core","previous_version":"1.2.0","version":"1.3.0","bump":"minor","tag":"core@1.3.0","main":true},{"name":"api","folder":"services/my api","previous_version":"1.4.0","version":"1.5.0","bump":"minor","tag":"api@1.5.0","main":false}]' \
+        "$(output projects)"
+    assert_equal "$(output projects)" \
+        "$(git -C "$remote" log -1 --format='%(trailers:key=Notch-Release,valueonly)' "$RELEASE_BRANCH")"
 }
 
 test_warnings_of_notch_are_in_the_log() {
@@ -298,6 +326,20 @@ test_an_invalid_project_file_fails_with_the_message_of_notch() {
 
     assert_equal 1 "$exit_code"
     grep -q '^::error::.*notch.toml:4:' stderr || fail "no message of notch in: $(cat stderr)"
+    assert_nothing_changed
+}
+
+test_two_marked_projects_fail_with_the_message_of_notch() {
+    create_workspace
+    mark_main libs/core
+    mark_main docs
+    commit_file libs/core/a.txt 'feat: add a'
+
+    run_action release-pr.sh
+
+    assert_equal 1 "$exit_code"
+    grep -q "^::error::.*projects 'core' and 'docs' are both marked as main in one repository" stderr ||
+        fail "no message of notch in: $(cat stderr)"
     assert_nothing_changed
 }
 

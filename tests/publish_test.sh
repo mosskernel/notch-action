@@ -52,6 +52,17 @@ releases() {
         (select(.isLatest) | "latest")] | join(" ")' "$FAKE_GITHUB/releases.json"
 }
 
+# with_main <project> <json value>: returns the project with `main` set to that JSON value.
+with_main() {
+    jq -c --argjson main "$2" '.main = $main' <<< "$1"
+}
+
+# publish_earlier_latest <tag>: creates a published latest release for an earlier Version.
+publish_earlier_latest() {
+    create_draft "$1"
+    github release edit "$1" --draft=false --latest
+}
+
 # remote_commit <branch>
 remote_commit() {
     git -C "$remote" rev-parse "refs/heads/$1"
@@ -109,6 +120,153 @@ test_a_root_project_becomes_the_latest_release() {
 
     assert_succeeded
     assert_equal $'v0.1.1 published\nv0.2.0 published latest' "$(releases)"
+}
+
+test_the_main_project_becomes_the_latest_release() {
+    create_workspace
+    forbid_notch
+    publish_earlier_latest core@1.2.1
+    release_as_drafts "[$(with_main "$core" true),$(with_main "$api" false)]"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'api@1.5.0 published\ncore@1.2.1 published\ncore@1.3.0 published latest' "$(releases)"
+}
+
+test_release_without_draft_makes_the_main_project_the_latest() {
+    create_workspace
+    forbid_notch
+    publish_earlier_latest core@1.2.1
+    push_release "[$(with_main "$core" true),$(with_main "$api" false)]"
+    merge_release merge
+
+    run_action release.sh
+
+    assert_succeeded
+    assert_equal $'api@1.5.0 published\ncore@1.2.1 published\ncore@1.3.0 published latest' "$(releases)"
+}
+
+test_releasing_another_project_leaves_the_latest_release() {
+    create_workspace
+    publish_earlier_latest core@1.2.1
+    release_as_drafts "[$(with_main "$api" false)]"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'api@1.5.0 published\ncore@1.2.1 published latest' "$(releases)"
+}
+
+test_a_prerelease_of_the_main_project_leaves_the_latest_release() {
+    create_workspace
+    publish_earlier_latest core@1.2.1
+    release_as_drafts "$(jq -c '[.version = "2.0.0-rc.1" | .tag = "core@2.0.0-rc.1" | .main = true]' <<< "$core")"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'core@1.2.1 published latest\ncore@2.0.0-rc.1 published' "$(releases)"
+}
+
+test_only_a_boolean_true_marks_the_main_project() {
+    local core_number
+    create_workspace
+    core_number=$(jq -c '.version = "1.3.1" | .tag = "core@1.3.1" | .main = 1' <<< "$core")
+    release_as_drafts "[$(with_main "$core" false),$api,$(with_main "$docs" '"true"'),$core_number]"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'api@1.5.0 published\ncore@1.3.0 published\ncore@1.3.1 published\ndocs@1.1.0 published' "$(releases)"
+}
+
+test_a_root_project_with_main_true_becomes_the_latest_release() {
+    create_repository
+    publish_earlier_latest v0.1.1
+    release_as_drafts "[$(with_main "$root" true)]"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'v0.1.1 published\nv0.2.0 published latest' "$(releases)"
+}
+
+test_a_root_project_with_main_false_becomes_the_latest_release() {
+    create_repository
+    publish_earlier_latest v0.1.1
+    release_as_drafts "[$(with_main "$root" false)]"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'v0.1.1 published\nv0.2.0 published latest' "$(releases)"
+}
+
+test_a_prerelease_of_a_marked_root_project_does_not_become_the_latest() {
+    create_repository
+    publish_earlier_latest v0.1.1
+    release_as_drafts "$(jq -c '[.version = "1.0.0-rc.1" | .tag = "v1.0.0-rc.1" | .main = true]' <<< "$root")"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'v0.1.1 published latest\nv1.0.0-rc.1 published' "$(releases)"
+}
+
+test_when_another_project_fails_the_main_project_is_never_published() {
+    create_workspace
+    publish_earlier_latest core@1.2.1
+    release_as_drafts "[$(with_main "$core" true),$(with_main "$api" false)]"
+    fail_gh 'release edit api@1.5.0 --draft=false'
+    fail_gh 'release edit core@1.3.0 --draft=false'
+
+    run_action publish.sh
+
+    assert_failed 'cannot publish the GitHub release api@1.5.0'
+    assert_equal $'api@1.5.0 draft\ncore@1.2.1 published latest\ncore@1.3.0 draft' "$(releases)"
+    assert_equal 'release edit core@1.3.0 --draft=false' "$(cat "$FAKE_GITHUB/failures")"
+
+    rm "$FAKE_GITHUB/failures"
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'api@1.5.0 published\ncore@1.2.1 published\ncore@1.3.0 published latest' "$(releases)"
+    assert_merged_back
+}
+
+test_when_publishing_the_main_project_fails_all_are_drafts_again() {
+    create_workspace
+    release_as_drafts "[$(with_main "$core" true),$(with_main "$api" false)]"
+    fail_gh 'release edit core@1.3.0 --draft=false'
+
+    run_action publish.sh
+
+    assert_failed 'cannot publish the GitHub release core@1.3.0'
+    assert_equal $'api@1.5.0 draft\ncore@1.3.0 draft' "$(releases)"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'api@1.5.0 published\ncore@1.3.0 published latest' "$(releases)"
+    assert_merged_back
+}
+
+test_when_the_main_project_is_published_with_an_error_all_are_drafts_again() {
+    create_workspace
+    release_as_drafts "[$(with_main "$core" true),$(with_main "$api" false)]"
+    fail_gh_late 'release edit core@1.3.0 --draft=false'
+
+    run_action publish.sh
+
+    assert_failed 'cannot publish the GitHub release core@1.3.0'
+    assert_equal $'api@1.5.0 draft\ncore@1.3.0 draft' "$(releases)"
+
+    run_action publish.sh
+
+    assert_succeeded
+    assert_equal $'api@1.5.0 published\ncore@1.3.0 published latest' "$(releases)"
+    assert_merged_back
 }
 
 test_in_a_workspace_no_release_becomes_the_latest() {
